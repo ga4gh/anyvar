@@ -21,26 +21,37 @@ flowchart LR
     A -->|optional projection| P[cool-seq-tool]
 ```
 
-**The problems**
+**The problem**
 
-- AnyVar and the Variation Normalizer both use Cool-Seq-Tool's longest-compatible-transcript fallback. They call it through different entry points.
-- REST operators can enable the built-in projector by installing Cool-Seq-Tool and setting `ANYVAR_ENABLE_PROJECTION=true` before startup. Python callers can supply their own projector. Both use AnyVar's built-in liftover for registration and categorical search.
+**Unclear separation of concerns.** AnyVar's primary responsibilities are the registration, lookup, and search of genetic variants (as stated in the docs). While these operations may require equivalent representations of a variant across assemblies, transcripts, and proteins, implementing the mapping logic itself introduces an additional responsibility that could be delegated to another service or library.
+
+**Duplication of mapping logic.** AnyVar and the Variation Normalizer reuse many of the same underlying components, including agct and Cool-Seq-Tool, but maintain their own mapping workflows and decision-making logic. This increases maintenance effort and creates the potential for inconsistent results between the two projects.
+
+**Limited configurability.** AnyVar does not provide a consistent mechanism for replacing translation and mapping implementations. While translation and projection are configurable, liftover is tightly coupled to AnyVar's registration and search workflows. Teams that require alternative liftover implementations or mapping policies must modify AnyVar itself.
 
 **Alternatives considered**
 
-1. Keep AnyVar's mapping code. This preserves its dependencies and behavior but leaves two projects maintaining the same fallback.
-2. Let callers choose a translator and require the Variation Normalizer for mapping. This fixes the liftover and transcript-selection policies for all callers.
-3. Let one provider handle translation and mapping (proposed). AnyVar and standalone clients can share the default policies, and callers can override either mapping operation.
+1. **Retain AnyVar's existing mapping implementation.** Preserve current behavior, dependencies, and extension points without introducing architectural changes. This leaves all three identified problems unresolved.
+
+1. **Make AnyVar's mapping implementations configurable.** Extend AnyVar's existing configuration mechanisms to support alternative liftover implementations and mapping policies. This addresses limited configurability but leaves AnyVar responsible for maintaining mapping logic and does not address duplication of logic across projects.
+
+1. **Delegate mapping to the Variation Normalizer.** Delegate liftover and projection to the Variation Normalizer, establishing a clearer separation of concerns and enabling reuse of existing mapping logic. However, this couples AnyVar to a specific mapping implementation and limits flexibility.
+
+1. **Introduce a configurable provider for translation and mapping (proposed).** Define a provider interface through which AnyVar delegates translation and mapping operations, with the Variation Normalizer serving as the default implementation. This addresses separation of concerns, logic reuse, and configurability, at the cost of defining and maintaining a provider interface and handling differences in provider capabilities.
 
 ---
 
 ## Decision
 
-AnyVar accepts existing GKM variation objects directly. It validates, stores, and indexes supported objects and their mappings. When registration or search needs translation or mapping, it calls the configured provider. The default is `VariationNormalizerTranslator`.
+AnyVar will delegate translation and mapping to a configurable provider, keeping its core responsibilities focused on registration, lookup, and search.
+
+AnyVar accepts existing GKM variation objects directly. It remains responsible for validating, storing, and indexing supported objects and their mappings. When translation, liftover, or projection is required during registration or search, AnyVar calls the configured provider. The default provider is `VariationNormalizerTranslator`. Teams can supply alternative providers without modifying AnyVar.
+
+We expect the Variation Normalizer's mapping policies to cover most of AnyVar's needs. Where additional capabilities are needed, we can extend its existing workflows rather than implement them separately in AnyVar. For example, we could extend its projection workflow to accept a VRS allele and return projected alleles for registration. Its VCF-to-protein workflow already lifts GRCh37 inputs to GRCh38. For AnyVar, we could expose bidirectional liftover for VRS alleles and allow registration to request a round-trip check.
 
 AnyVar rejects unsupported outputs and reports unresolved candidates without registering them. It records the input, warnings, policy choices, and provider and reference data versions outside identity-defining fields.
 
-Registration keeps the input allele and every successful mapping if a later step fails. Categorical search returns any matches and reports incomplete searches, even when no matches are found.
+Registration retains the input allele and all successful mappings if a subsequent mapping operation fails. Categorical search returns any matches and reports when a search is incomplete, even when no matches are found.
 
 Target the next major release. Switch the default after comparing allele IDs, stored mappings, and search results with current AnyVar behavior and documenting any intentional differences.
 
@@ -50,12 +61,19 @@ Target the next major release. Switch the default after comparing allele IDs, st
 
 ### Expected benefits
 
-- Standalone clients can lift or project an allele without registering it. Given the same allele, policy, software, and reference data, they should get the same lifted allele and transcript as AnyVar.
-- Teams can override liftover, projection, or both.
+- AnyVar remains focused on registration, lookup, and search without owning the underlying translation and mapping logic.
+- Mapping logic and policy changes can be maintained in the Variation Normalizer rather than independently across both projects.
+- Standalone clients can lift or project an allele without registering it. Given the same allele, policy, software, and reference data, they should get the same lifted allele and transcript as AnyVar when using the same provider.
+- Teams can override liftover, projection, or both without modifying AnyVar.
+- Translation and mapping workflows can evolve and be tested independently of AnyVar's registry functionality.
+- New mapping implementations can be introduced without changes to AnyVar's core registration and search workflows.
 
 ### Costs
 
 - Teams who use the default provider must keep Variation Normalizer, Gene Normalizer, and their reference data compatible, even when running AnyVar in Docker.
+- AnyVar must define, document, and maintain a stable provider interface as translation and mapping requirements evolve.
+- The Variation Normalizer may require additional capabilities to support AnyVar's registration and search workflows.
+- AnyVar must handle differences in provider capabilities, unsupported operations, and partial failures.
 
 ### Risks
 
