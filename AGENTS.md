@@ -1,11 +1,10 @@
 # AGENTS.md
 
-AnyVar: Python library and FastAPI service that validates, normalizes, identifies and registers GA4GH VRS variation objects, and records liftover and projection mappings between them. Source is in `src/anyvar/`. Tool configuration is in `pyproject.toml`. Contributor setup is in `docs/source/contributing.rst`.
+AnyVar: Python library and FastAPI service that validates, normalizes, identifies and registers GA4GH VRS variation objects, and records liftover and projection mappings between them. Source is in `src/anyvar/`. Commands are in the `Makefile` and `pyproject.toml`. Contributor setup is in `docs/source/contributing.rst`.
 
 ## Setup and checks
 
 - Quickest environment, a superset of what CI installs: `uv sync --group test --group dev --extra queueing --extra duckdb`, then prefix commands with `uv run`. Add `--extra postgres` / `--extra projection` as needed. `make devready` is the pip/venv route.
-- Run `ruff` and `pytest` directly. Of the `Makefile` targets, only `devready`, `develop`, `testready`, `test`, `cqa` and `docs` are maintained: `make reformat` runs yapf and then `git commit -a`, and `help` and the build targets call files that no longer exist.
 - Before calling a change done, run `ruff format && ruff check --fix` and `pytest -m ci_ok`.
 - Ruff runs with `select = ["ALL"]`, so expect docstring, annotation and naming rules. Fix the code. Narrow `# noqa: <RULE>` comments are used only for deliberate patterns, mainly `PLC0415` on optional-dependency imports (see below). Per-file ignores live in `pyproject.toml`.
 - `pytest -m ci_ok` is the subset CI runs. The tests without the `ci_ok` mark need live SeqRepo and UTA (`SEQREPO_DATAPROXY_URI`, `UTA_DB_URL`; see `.env.example`). Mark a new test `@pytest.mark.ci_ok` when it needs only the test database and a running Redis (`CELERY_BROKER_URL`).
