@@ -8,8 +8,6 @@
 SHELL:=/bin/bash -e -o pipefail
 SELF:=$(firstword $(MAKEFILE_LIST))
 
-PKG=anyvar
-PKGD=$(subst .,/,${PKG})
 PYV:=3.11
 VEDIR=venv/${PYV}
 
@@ -27,7 +25,7 @@ default: help
 
 #=> help -- display this help message
 help:
-	@sbin/makefile-extract-documentation "${SELF}"
+	@sed -n 's/^#=> *//p' "${SELF}"
 
 
 ############################################################################
@@ -55,15 +53,9 @@ devready:
 	@echo '###  `source ${VEDIR}/bin/activate` to use this environment  ###'
 	@echo '################################################################'
 
-#=> install: install package
-#=> bdist bdist_egg bdist_wheel build sdist: distribution options
-.PHONY: bdist bdist_egg bdist_wheel build build_sphinx sdist install
-bdist bdist_egg bdist_wheel build sdist install: %:
-	python setup.py $@
-
 ############################################################################
 #= TESTING
-# see test configuration in setup.cfg
+# see test configuration in pyproject.toml
 
 .PHONY: testready
 testready:
@@ -87,14 +79,6 @@ reformat:
 
 ############################################################################
 #= UTILITY TARGETS
-
-# N.B. Although code is stored in github, I use hg and hg-git on the command line
-#=> reformat: reformat code with yapf and commit
-.PHONY: reformat
-reformat:
-	@if ! git diff --cached --exit-code; then echo "Repository not clean" 1>&2; exit 1; fi
-	yapf -i -r "${PKGD}" tests
-	git commit -a -m "reformatted with yapf"
 
 #=> docs -- make sphinx docs
 .PHONY: docs
