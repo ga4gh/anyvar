@@ -8,6 +8,10 @@ updates:
     schedule:
       interval: "weekly"
     versioning-strategy: "lockfile-only"
+    # The default covers only direct dependencies; transitive ones (e.g.
+    # opentelemetry-api via fastapi) can break us just as easily.
+    allow:
+      - dependency-type: "all"
     commit-message:
       prefix: "build"
       include: "scope"
