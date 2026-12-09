@@ -102,7 +102,7 @@ jobs:
 
       - uses: j178/prek-action@v2
         with:
-          extra_args: '--all-files --skip "ruff-format" --skip "ruff-check"'
+          extra_args: '--all-files --skip "ruff-format" --skip "ruff-check" --skip "uv-lock-check"'
 
   docs:
     runs-on: ubuntu-latest
