@@ -22,6 +22,21 @@ Alternatively, `uv <https://docs.astral.sh/uv/>`_ installs the exact dependency 
 
 CI runs ``uv sync --locked``, which fails if ``uv.lock`` is out of date with ``pyproject.toml``. After changing dependencies in ``pyproject.toml``, run ``uv lock`` and commit the updated ``uv.lock``. Dependabot opens a weekly pull request that refreshes the lockfile to the newest compatible releases.
 
+Pre-commit Hooks
+================
+
+The hooks in ``.pre-commit-config.yaml`` are run by `prek <https://github.com/j178/prek>`_, a faster drop-in replacement for `pre-commit <https://pre-commit.com/>`_ that reads the same config. It's in the ``dev`` dependency group. ``prek install`` runs the hooks on every ``git commit``. To run all of them by hand:
+
+.. code-block:: shell
+
+    prek run --all-files
+
+The ``uv-lock-check`` hook runs ``uv lock --check`` when ``pyproject.toml`` or ``uv.lock`` changes. It needs ``uv`` on your ``PATH``.
+
+.. note::
+
+    Don't run the hooks through plain ``uv run prek``. ``uv run`` updates a stale ``uv.lock`` before running anything, so ``uv-lock-check`` passes against a lock you haven't committed. Use ``uv run --frozen prek`` or ``.venv/bin/prek`` instead.
+
 Testing
 =======
 

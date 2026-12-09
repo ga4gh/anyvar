@@ -5,7 +5,8 @@ AnyVar: Python library and FastAPI service that validates, normalizes, identifie
 ## Setup and checks
 
 - Quickest environment, a superset of what CI installs: `uv sync --group test --group dev --extra queueing --extra duckdb`, then prefix commands with `uv run`. Add `--extra postgres` / `--extra projection` as needed. `make devready` is the pip/venv route.
-- Before calling a change done, run `ruff format && ruff check --fix` and `pytest -m ci_ok`.
+- Before calling a change done, run `ruff format && ruff check --fix`, `pytest -m ci_ok` and `uv run --frozen prek run --all-files`.
+- `uv.lock` is committed, and CI installs with `uv sync --locked`. After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. Plain `uv run` silently rewrites a stale lock, which hides the `uv-lock-check` pre-commit hook's failure. So run prek as `uv run --frozen prek` or `.venv/bin/prek`.
 - Ruff runs with `select = ["ALL"]`, so expect docstring, annotation and naming rules. Fix the code. Narrow `# noqa: <RULE>` comments are used only for deliberate patterns, mainly `PLC0415` on optional-dependency imports (see below). Per-file ignores live in `pyproject.toml`.
 - `pytest -m ci_ok` is the subset CI runs. The tests without the `ci_ok` mark need live SeqRepo and UTA (`SEQREPO_DATAPROXY_URI`, `UTA_DB_URL`; see `.env.example`). Mark a new test `@pytest.mark.ci_ok` when it needs only the test database and a running Redis (`CELERY_BROKER_URL`).
 
