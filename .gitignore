@@ -100,7 +100,6 @@ venv.bak/
 
 # Lockfiles
 Pipfile.lock
-uv.lock
 
 # Spyder project settings
 .spyderproject
