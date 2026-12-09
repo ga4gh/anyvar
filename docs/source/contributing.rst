@@ -14,6 +14,14 @@ Clone and enter the repo, use the ``devready`` Makefile target to set up a virtu
     source venv/3.11/bin/activate
     prek install
 
+Alternatively, `uv <https://docs.astral.sh/uv/>`_ installs the exact dependency versions that CI tests against from the committed ``uv.lock``:
+
+.. code-block:: shell
+
+    uv sync --group test --group dev --extra queueing --extra postgres
+
+CI runs ``uv sync --locked``, which fails if ``uv.lock`` is out of date with ``pyproject.toml``. After changing dependencies in ``pyproject.toml``, run ``uv lock`` and commit the updated ``uv.lock``. Dependabot opens a weekly pull request that refreshes the lockfile to the newest compatible releases.
+
 Testing
 =======
 
