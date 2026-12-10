@@ -8,7 +8,6 @@ from contextlib import asynccontextmanager
 
 import anyio
 import yaml
-from dotenv import load_dotenv
 from fastapi import (
     Depends,
     FastAPI,
@@ -26,8 +25,8 @@ from anyvar.restapi.schema import (
 )
 from anyvar.restapi.variations_router import variations_router
 from anyvar.restapi.vcf_router import vcf_router
+from anyvar.startup import init_process
 
-load_dotenv()
 _logger = logging.getLogger(__name__)
 
 
@@ -152,6 +151,9 @@ async def app_lifespan(param_app: FastAPI):  # noqa: ANN201
         if projector is not None:
             projector.close()
 
+
+# Load .env before building the app: the auth settings are read when it's built
+init_process()
 
 app = FastAPI(
     title="AnyVar",
