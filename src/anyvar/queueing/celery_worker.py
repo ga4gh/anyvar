@@ -25,11 +25,10 @@ celery_app = Celery("anyvar")
 
 
 def _celery_config() -> dict:
-    """Build the Celery configuration from environment variables.
+    """Return the Celery settings, read from the environment.
 
-    Celery calls this the first time it needs its configuration (when the worker
-    starts, or when the REST API sends its first task), not at import, so ``.env``
-    is loaded first however this module was imported.
+    Celery calls this when it first needs its settings, rather than at import,
+    and init_process() loads ``.env`` before anything is read.
     """
     init_process()
     return {
