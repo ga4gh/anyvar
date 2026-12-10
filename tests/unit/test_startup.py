@@ -10,6 +10,7 @@ pytestmark = pytest.mark.ci_ok
 
 def test_celery_worker_import_does_not_init_process():
     """The worker loads .env when Celery first needs its config, not at import."""
+    # Celery is in the optional `queueing` extra: skip, rather than fail, without it
     pytest.importorskip("celery")
     code = (
         "import anyvar.queueing.celery_worker\n"
