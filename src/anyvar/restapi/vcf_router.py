@@ -48,11 +48,6 @@ _logger = logging.getLogger(__name__)
 
 vcf_router = APIRouter()
 
-# high side estimate for time is 500 variants per second
-_expected_vrs_ids_per_second = int(
-    os.getenv("ANYVAR_EXPECTED_VRS_IDS_PER_SECOND", "500")
-)
-
 
 async def write_vcf_and_count_sites(
     vcf: UploadFile, run_id: str | None, input_file_path: pathlib.Path
@@ -157,10 +152,14 @@ async def _annotate_vcf_async(
     # set response headers
     response.status_code = status.HTTP_202_ACCEPTED
     response.headers["Location"] = f"/vcf/{task_result.id}"
+    # high side estimate for time is 500 variants per second
+    expected_vrs_ids_per_second = int(
+        os.getenv("ANYVAR_EXPECTED_VRS_IDS_PER_SECOND", "500")
+    )
     retry_after = max(
         1,
         round(
-            (vcf_site_count * (2 if for_ref else 1)) / _expected_vrs_ids_per_second, 0
+            (vcf_site_count * (2 if for_ref else 1)) / expected_vrs_ids_per_second, 0
         ),
     )
     _logger.debug("%s - retry after is %s", task_result.id, str(retry_after))

@@ -4,7 +4,6 @@ import datetime
 import importlib.util
 import logging
 import os
-import warnings
 from collections.abc import Iterable
 from urllib.parse import urlparse
 
@@ -22,10 +21,6 @@ from anyvar.storage.base import Storage
 from anyvar.storage.no_db import NoObjectStore
 from anyvar.translate.base import Translator
 from anyvar.translate.vrs_python import VrsPythonTranslator
-
-# Suppress pydantic warnings unless otherwise indicated
-if os.environ.get("ANYVAR_SHOW_PYDANTIC_WARNINGS", None) is None:
-    warnings.filterwarnings("ignore", module="pydantic")
 
 _logger = logging.getLogger(__name__)
 
