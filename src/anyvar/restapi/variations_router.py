@@ -1,7 +1,6 @@
 """Provide API routes relating to search operations"""
 
 import logging
-import os
 from http import HTTPStatus
 from typing import Annotated
 
@@ -11,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 import anyvar
 from anyvar.anyvar import AnyVar
+from anyvar.config import get_settings
 from anyvar.core import objects
 from anyvar.mapping import liftover
 from anyvar.restapi import has_async_imports
@@ -135,8 +135,8 @@ async def register_variations(
         )
 
         # estimate retry-after based on ~100 variations/second
-        _expected_variations_per_second = int(
-            os.getenv("ANYVAR_EXPECTED_VARIATIONS_PER_SECOND", "100")
+        _expected_variations_per_second = (
+            get_settings().ANYVAR_EXPECTED_VARIATIONS_PER_SECOND
         )
         retry_after = max(
             1, round(len(variations) / _expected_variations_per_second, 0)
@@ -197,7 +197,7 @@ async def get_variations_run_status(
         run_id,
         response,
         on_success=on_success,
-        failure_status_env_var="ANYVAR_VARIATIONS_ASYNC_FAILURE_STATUS_CODE",
+        failure_status_code=get_settings().ANYVAR_VARIATIONS_ASYNC_FAILURE_STATUS_CODE,
         status_path_prefix="/variations",
     )
 

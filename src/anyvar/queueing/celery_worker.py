@@ -2,7 +2,6 @@
 
 import datetime
 import logging
-import os
 import threading
 from pathlib import Path
 
@@ -11,6 +10,7 @@ from celery import Celery, Task
 from celery.result import AsyncResult
 
 import anyvar
+from anyvar.config import get_settings
 from anyvar.restapi.schema import VariationRequest
 from anyvar.startup import init_process
 from anyvar.translate.register import register_variations as _register_variations
@@ -31,45 +31,31 @@ def _celery_config() -> dict:
     and init_process() loads ``.env`` before anything is read.
     """
     init_process()
+    s = get_settings()
     return {
         # general settings
-        "task_default_queue": os.environ.get("CELERY_TASK_DEFAULT_QUEUE", "anyvar_q"),
-        "event_queue_prefix": os.environ.get("CELERY_EVENT_QUEUE_PREFIX", "anyvar_ev"),
+        "task_default_queue": s.CELERY_TASK_DEFAULT_QUEUE,
+        "event_queue_prefix": s.CELERY_EVENT_QUEUE_PREFIX,
         "task_serializer": "json",
         "result_serializer": "json",
         "accept_content": ["application/json"],
-        "result_backend": os.environ.get(
-            "CELERY_BACKEND_URL", os.environ.get("CELERY_BROKER_URL", None)
-        ),
+        "result_backend": s.celery_result_backend_url,
         "result_backend_transport_options": {"global_keyprefix": "anyvar_"},
-        "broker_url": os.environ.get("CELERY_BROKER_URL", None),
-        "timezone": os.environ.get("CELERY_TIMEZONE", "UTC"),
-        "result_expires": int(os.environ.get("CELERY_RESULT_EXPIRES", "7200")),
+        "broker_url": s.CELERY_BROKER_URL,
+        "timezone": s.CELERY_TIMEZONE,
+        "result_expires": s.CELERY_RESULT_EXPIRES,
         "broker_transport_options": {
-            "visibility_timeout": int(
-                os.environ.get(
-                    "CELERY_BROKER_TRANSPORT_OPTIONS_VISIBILITY_TIMEOUT", "7200"
-                )
-            )
+            "visibility_timeout": s.CELERY_BROKER_TRANSPORT_OPTIONS_VISIBILITY_TIMEOUT
         },
         # task settings
         "task_ignore_result": False,
-        "task_acks_late": os.environ.get("CELERY_TASK_ACKS_LATE", "true").lower()
-        in ["true", "yes", "1"],
-        "task_reject_on_worker_lost": os.environ.get(
-            "CELERY_TASK_REJECT_ON_WORKER_LOST", "false"
-        ).lower()
-        in ["true", "yes", "1"],
+        "task_acks_late": s.CELERY_TASK_ACKS_LATE,
+        "task_reject_on_worker_lost": s.CELERY_TASK_REJECT_ON_WORKER_LOST,
         # worker settings
-        "worker_prefetch_multiplier": int(
-            os.environ.get("CELERY_WORKER_PREFETCH_MULTIPLIER", "1")
-        ),
-        "task_time_limit": int(os.environ.get("CELERY_TASK_TIME_LIMIT", "3900")),
-        "soft_time_limit": int(os.environ.get("CELERY_SOFT_TIME_LIMIT", "3600")),
-        "worker_send_task_events": os.environ.get(
-            "CELERY_WORKER_SEND_TASK_EVENTS", "false"
-        ).lower()
-        in ["true", "yes", "1"],
+        "worker_prefetch_multiplier": s.CELERY_WORKER_PREFETCH_MULTIPLIER,
+        "task_time_limit": s.CELERY_TASK_TIME_LIMIT,
+        "soft_time_limit": s.CELERY_SOFT_TIME_LIMIT,
+        "worker_send_task_events": s.CELERY_WORKER_SEND_TASK_EVENTS,
     }
 
 

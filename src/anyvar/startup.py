@@ -1,10 +1,11 @@
 """Process setup shared by the REST API and the Celery worker."""
 
 import functools
-import os
 import warnings
 
 from dotenv import load_dotenv
+
+from anyvar.config import get_settings
 
 
 @functools.cache
@@ -16,7 +17,9 @@ def init_process() -> None:
     take precedence over ``.env``.
     """
     load_dotenv()
+    # Settings read before .env was loaded are stale
+    get_settings.cache_clear()
 
     # Hide pydantic serialization warnings (e.g. from model_dump()) unless asked for
-    if os.environ.get("ANYVAR_SHOW_PYDANTIC_WARNINGS") is None:
+    if not get_settings().ANYVAR_SHOW_PYDANTIC_WARNINGS:
         warnings.filterwarnings("ignore", module="pydantic")

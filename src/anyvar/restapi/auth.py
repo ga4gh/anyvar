@@ -1,7 +1,6 @@
 """Bearer token authentication implementation that can be enabled via environment variables."""
 
 import logging
-import os
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -10,6 +9,8 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
+
+from anyvar.config import get_settings
 
 _logger = logging.getLogger("anyvar.restapi.auth")
 
@@ -50,21 +51,16 @@ class BearerTokenAuthConfig:
 
         :return: BearerTokenAuthConfig instance
         """
-
-        def parse_list(env_var: str) -> list[str]:
-            """Parse comma-separated list from environment variable."""
-            value = os.getenv(env_var, "")
-            return [item.strip() for item in value.split(",") if item.strip()]
-
+        settings = get_settings()
         return cls(
-            token_list=parse_list("ANYVAR_AUTH_TOKEN_LIST"),
-            issuer_url=os.getenv("ANYVAR_AUTH_ISSUER_URL"),
-            audiences=parse_list("ANYVAR_AUTH_AUDIENCES"),
-            appids=parse_list("ANYVAR_AUTH_APPIDS"),
-            scopes=parse_list("ANYVAR_AUTH_SCOPES"),
-            emails=[s.lower() for s in parse_list("ANYVAR_AUTH_EMAILS")],
-            subjects=parse_list("ANYVAR_AUTH_SUBJECTS"),
-            jwks_uri=os.getenv("ANYVAR_AUTH_JWKS_URI"),
+            token_list=[t.get_secret_value() for t in settings.ANYVAR_AUTH_TOKEN_LIST],
+            issuer_url=settings.ANYVAR_AUTH_ISSUER_URL,
+            audiences=settings.ANYVAR_AUTH_AUDIENCES,
+            appids=settings.ANYVAR_AUTH_APPIDS,
+            scopes=settings.ANYVAR_AUTH_SCOPES,
+            emails=[s.lower() for s in settings.ANYVAR_AUTH_EMAILS],
+            subjects=settings.ANYVAR_AUTH_SUBJECTS,
+            jwks_uri=settings.ANYVAR_AUTH_JWKS_URI,
         )
 
     def get_signing_key_from_jwt(self, token: str) -> PyJWK:

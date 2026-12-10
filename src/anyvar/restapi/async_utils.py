@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import os
 from collections.abc import Awaitable, Callable
 
 from fastapi import Response, status
@@ -87,7 +86,7 @@ if has_async_imports:
             | Awaitable[FileResponse | RunStatusResponse | JSONResponse],
         ],
         on_failure_cleanup: Callable[[AsyncResult], None] | None = None,
-        failure_status_env_var: str,
+        failure_status_code: int,
         status_path_prefix: str,
     ) -> RunStatusResponse | ErrorResponse | FileResponse | JSONResponse:
         """Resolve the status of an async Celery task and return the appropriate response.
@@ -101,7 +100,7 @@ if has_async_imports:
         :param response: FastAPI Response object for setting status codes/headers
         :param on_success: callback receiving the AsyncResult, returns the endpoint's success response
         :param on_failure_cleanup: optional callback receiving the AsyncResult for cleanup before forget
-        :param failure_status_env_var: env var name for overriding failure HTTP status code
+        :param failure_status_code: HTTP status code to return for a failed run
         :param status_path_prefix: URL path prefix for status messages (e.g. "/vcf" or "/variations")
         :return: appropriate response object
         """
@@ -138,7 +137,7 @@ if has_async_imports:
                 on_failure_cleanup(async_result)
 
             async_result.forget()
-            response.status_code = int(os.environ.get(failure_status_env_var, "500"))
+            response.status_code = failure_status_code
             return ErrorResponse(error_code=error_code, error=error_msg)
 
         # PENDING or SENT

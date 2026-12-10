@@ -2,7 +2,6 @@
 
 import datetime
 import logging
-import os
 import pathlib
 import tempfile
 import uuid
@@ -23,6 +22,7 @@ from fastapi.responses import FileResponse
 
 import anyvar
 from anyvar.anyvar import AnyVar
+from anyvar.config import get_settings
 from anyvar.restapi import has_async_imports
 from anyvar.restapi.async_utils import (
     check_async_enabled,
@@ -118,7 +118,7 @@ async def _annotate_vcf_async(
             return error
 
     # write file to shared storage area with a directory for each day and a random file name
-    async_work_dir = os.environ.get("ANYVAR_VCF_ASYNC_WORK_DIR", None)
+    async_work_dir = get_settings().ANYVAR_VCF_ASYNC_WORK_DIR
     utc_now = datetime.datetime.now(tz=datetime.UTC)
     file_id = str(uuid.uuid4())
     input_file_path = pathlib.Path(
@@ -153,9 +153,7 @@ async def _annotate_vcf_async(
     response.status_code = status.HTTP_202_ACCEPTED
     response.headers["Location"] = f"/vcf/{task_result.id}"
     # high side estimate for time is 500 variants per second
-    expected_vrs_ids_per_second = int(
-        os.getenv("ANYVAR_EXPECTED_VRS_IDS_PER_SECOND", "500")
-    )
+    expected_vrs_ids_per_second = get_settings().ANYVAR_EXPECTED_VRS_IDS_PER_SECOND
     retry_after = max(
         1,
         round(
@@ -382,7 +380,7 @@ async def _ingest_annotated_vcf_async(
         if error:
             return error
 
-    async_work_dir = os.environ.get("ANYVAR_VCF_ASYNC_WORK_DIR", None)
+    async_work_dir = get_settings().ANYVAR_VCF_ASYNC_WORK_DIR
     utc_now = datetime.datetime.now(tz=datetime.UTC)
     file_id = str(uuid.uuid4())
     input_file_path = pathlib.Path(
@@ -609,6 +607,6 @@ async def get_vcf_run_status(
         response,
         on_success=on_success,
         on_failure_cleanup=on_failure_cleanup,
-        failure_status_env_var="ANYVAR_VCF_ASYNC_FAILURE_STATUS_CODE",
+        failure_status_code=get_settings().ANYVAR_VCF_ASYNC_FAILURE_STATUS_CODE,
         status_path_prefix="/vcf",
     )

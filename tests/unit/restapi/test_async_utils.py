@@ -108,7 +108,7 @@ class TestResolveAsyncTaskStatus:
             "run-123",
             response,
             on_success=on_success,
-            failure_status_env_var="TEST_FAILURE_CODE",
+            failure_status_code=500,
             status_path_prefix="/variations",
         )
 
@@ -134,7 +134,7 @@ class TestResolveAsyncTaskStatus:
             "run-123",
             response,
             on_success=on_success,
-            failure_status_env_var="TEST_FAILURE_CODE",
+            failure_status_code=500,
             status_path_prefix="/variations",
         )
 
@@ -155,7 +155,7 @@ class TestResolveAsyncTaskStatus:
             "run-123",
             response,
             on_success=MagicMock(),
-            failure_status_env_var="TEST_FAILURE_CODE",
+            failure_status_code=500,
             status_path_prefix="/variations",
         )
 
@@ -181,7 +181,7 @@ class TestResolveAsyncTaskStatus:
             response,
             on_success=MagicMock(),
             on_failure_cleanup=cleanup,
-            failure_status_env_var="TEST_FAILURE_CODE",
+            failure_status_code=500,
             status_path_prefix="/variations",
         )
 
@@ -206,7 +206,7 @@ class TestResolveAsyncTaskStatus:
                 "unknown-run",
                 response,
                 on_success=MagicMock(),
-                failure_status_env_var="TEST_FAILURE_CODE",
+                failure_status_code=500,
                 status_path_prefix="/variations",
             )
 
@@ -227,7 +227,7 @@ class TestResolveAsyncTaskStatus:
             "run-456",
             response,
             on_success=MagicMock(),
-            failure_status_env_var="TEST_FAILURE_CODE",
+            failure_status_code=500,
             status_path_prefix="/variations",
         )
 

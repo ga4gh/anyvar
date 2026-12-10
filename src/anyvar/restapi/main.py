@@ -2,7 +2,6 @@
 
 import logging
 import logging.config
-import os
 import pathlib
 from contextlib import asynccontextmanager
 
@@ -15,6 +14,7 @@ from fastapi import (
 
 import anyvar
 from anyvar import AnyVar
+from anyvar.config import get_settings
 from anyvar.restapi.auth import get_token_auth_dependency
 from anyvar.restapi.categorical_variants_router import catvar_router
 from anyvar.restapi.meta_router import meta_router
@@ -68,23 +68,24 @@ async def _load_yaml_mapping(
     return config
 
 
-def _get_config_file_path(env_var: str) -> pathlib.Path | None:
-    """Return config file path from an environment variable, if valid."""
-    config_file = os.environ.get(env_var)
-    if not config_file:
+def _get_config_file_path(
+    config_path: pathlib.Path | None, env_var: str
+) -> pathlib.Path | None:
+    """Return the config file path from a setting, if it is set and is a file."""
+    if config_path is None:
         return None
-
-    config_path = pathlib.Path(config_file)
     if config_path.is_file():
         return config_path
 
-    _logger.warning("%s is set to %s, but it is not a file.", env_var, config_file)
+    _logger.warning("%s is set to %s, but it is not a file.", env_var, config_path)
     return None
 
 
 async def _configure_logging() -> None:
     """Configure logging from file if available."""
-    logging_config_file = _get_config_file_path("ANYVAR_LOGGING_CONFIG")
+    logging_config_file = _get_config_file_path(
+        get_settings().ANYVAR_LOGGING_CONFIG, "ANYVAR_LOGGING_CONFIG"
+    )
     if logging_config_file is None:
         _logger.info("Logging with default configs.")
         return
@@ -105,7 +106,9 @@ async def _configure_logging() -> None:
 
 async def _load_service_info() -> ServiceInfo:
     """Load service-info configs from file or return defaults"""
-    service_info_config_file = _get_config_file_path("ANYVAR_SERVICE_INFO")
+    service_info_config_file = _get_config_file_path(
+        get_settings().ANYVAR_SERVICE_INFO, "ANYVAR_SERVICE_INFO"
+    )
     if service_info_config_file is None:
         _logger.warning("Falling back on default service description")
         return ServiceInfo()

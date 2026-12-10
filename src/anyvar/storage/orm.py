@@ -1,6 +1,5 @@
 """SQLAlchemy ORM models for AnyVar database schema."""
 
-import os
 import re
 from collections.abc import Iterator
 
@@ -25,6 +24,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.orm.decl_api import declared_attr
 
+from anyvar.config import get_settings
 from anyvar.core import metadata
 
 
@@ -49,11 +49,9 @@ class Base(DeclarativeBase):
         # NOTE: Classes/tables that require a different pluralization scheme should override this function.
         default_name: str = _camel_to_snake(cls.__name__, False) + "s"
 
-        # Environment variable name is the class name transformed into UPPER_SNAKE_CASE, pluralized, and prefixed by 'ANYVAR_' + suffixed with "_TABLE_NAME".
-        # e.g., the environment variable to override the table name created by the "VrsObject" ORM class is `ANYVAR_VRS_OBJECTS_TABLE_NAME`
-        environment_variable_name: str = f"ANYVAR_{default_name.upper()}_TABLE_NAME"
-
-        return os.getenv(environment_variable_name) or default_name
+        # Overridden by ANYVAR_<DEFAULT_NAME>_TABLE_NAME, e.g. ANYVAR_VRS_OBJECTS_TABLE_NAME.
+        # Each is a Settings field whose default is default_name.
+        return getattr(get_settings(), f"ANYVAR_{default_name.upper()}_TABLE_NAME")
 
     def to_dict(self) -> dict:
         """Convert the model fields to a dictionary (non-recursive)."""
