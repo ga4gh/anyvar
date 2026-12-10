@@ -11,14 +11,9 @@ from dotenv import load_dotenv
 def init_process() -> None:
     """Load ``.env`` into the environment and apply process-wide settings.
 
-    Runs once per process; later calls do nothing. Call it before reading any
-    configuration from the environment:
-
-    * the REST API calls it in ``anyvar.restapi.main`` before building the app,
-      because the auth settings are read when the app is built
-    * the Celery worker calls it when Celery first loads its configuration
-
-    Variables already set in the environment take precedence over ``.env``.
+    Call it before reading configuration from the environment. Runs once per
+    process; later calls do nothing. Variables already set in the environment
+    take precedence over ``.env``.
     """
     load_dotenv()
 
