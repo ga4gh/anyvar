@@ -1,6 +1,8 @@
 Configuration
 !!!!!!!!!!!!!
 
+AnyVar is configured with environment variables. :py:class:`anyvar.config.Settings` lists every variable AnyVar reads, with its type, default and description. AnyVar stops at startup if an ``ANYVAR_``-prefixed variable isn't one of them, which catches misspelled names.
+
 This section details AnyVar configuration. It is broken down into the following subsections:
 
 * :doc:`Object Storage <storage>`: define database connection, alter table names, and set parameters for bulk processing

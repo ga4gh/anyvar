@@ -36,6 +36,12 @@ The layers, outermost first:
    - `metadata.py`: `Extension`, `VariationMapping`
    - `categorical_variants.py`: CanonicalAllele / ProteinSequenceConsequence, which are single-`DefiningAlleleConstraint` Cat-VRS objects
 
+### Configuration
+
+- Read configuration through `anyvar.config.get_settings()`. Ruff bans `os.environ` / `os.getenv` outside `config.py` and tests.
+- To add a variable, add a `Settings` field named exactly like it, with a type, default and description, and an entry in `.env.example`; `tests/unit/test_config.py` checks they match. An `ANYVAR_*` variable that isn't a field stops startup.
+- `anyvar.startup.init_process()` loads `.env` in the REST app and the Celery worker. Read settings inside functions, not at import.
+
 ### Optional dependencies
 
 The extras `postgres`, `duckdb`, `queueing` (celery, aiofiles) and `projection` (cool-seq-tool) are optional. A base install has to import and run without them. Follow the existing pattern:
