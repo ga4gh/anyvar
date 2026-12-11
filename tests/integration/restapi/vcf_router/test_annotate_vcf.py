@@ -163,6 +163,7 @@ def test_vcf_registration_invalid_assembly(
         files={"vcf": ("test.vcf", sample_vcf_grch37)},
     )
     assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert resp.json()["detail"][0]["msg"] == "Input should be 'GRCh38' or 'GRCh37'"
 
 
 def test_vcf_registration_async(

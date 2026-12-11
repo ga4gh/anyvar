@@ -12,6 +12,7 @@ from ga4gh.vrs.dataproxy import _DataProxy
 from ga4gh.vrs.extras.annotator.vcf import FieldName, VcfAnnotator
 
 from anyvar import AnyVar
+from anyvar.core.assemblies import ReferenceAssembly
 from anyvar.core.objects import SupportedVrsObject
 
 _logger = logging.getLogger(__name__)
@@ -92,7 +93,7 @@ class VcfRegistrar(VcfAnnotator):
         input_vcf_path: Path,
         output_vcf_path: Path | None = None,
         vrs_attributes: bool = False,
-        assembly: str = "GRCh38",
+        assembly: ReferenceAssembly = ReferenceAssembly.GRCH38,
         compute_for_ref: bool = True,
         require_validation: bool = True,
         **kwargs,
@@ -132,14 +133,16 @@ def _raise_for_missing_vcf_annotations(vcf: pysam.VariantFile) -> None:
 
 
 def register_existing_annotations(
-    av: AnyVar, file_path: Path, assembly: str, require_validation: bool = False
+    av: AnyVar,
+    file_path: Path,
+    assembly: ReferenceAssembly,
+    require_validation: bool = False,
 ) -> Path | None:
     """Extract VRS allele parameters from a previously-annotated VCF and register them.
 
     :param av: AnyVar instance
     :param file_path: path to VCF
-    :param assembly: assembly used during VCF writing and annotation. Probably one of
-        ``{"GRCh37", "GRCh38"}``
+    :param assembly: assembly used during VCF writing and annotation
     :param require_validation: whether to check that annotated ID is correct
     :return:  Path to ID conflict file, if requested, or None otherwise
     :raise: ValueError if input VCF lacks required annotations

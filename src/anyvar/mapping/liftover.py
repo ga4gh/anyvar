@@ -1,7 +1,6 @@
 """Defines functions used to lift over variants between GRCh37 & GRCh38"""
 
 import logging
-from enum import Enum
 from typing import TypeVar
 
 from agct import (
@@ -16,18 +15,12 @@ from ga4gh.core import ga4gh_identify
 from ga4gh.vrs import models, normalize
 from ga4gh.vrs.dataproxy import _DataProxy
 
+from anyvar.core.assemblies import ReferenceAssembly  # noqa: F401 (re-exported)
 from anyvar.core.metadata import VariationMapping, VariationMappingType
 from anyvar.core.objects import SupportedVrsVariation
 from anyvar.storage.base import Storage
 
 _logger = logging.getLogger(__name__)
-
-
-class ReferenceAssembly(Enum):
-    """Supported reference assemblies"""
-
-    GRCH37 = "GRCh37"
-    GRCH38 = "GRCh38"
 
 
 class LiftoverError(Exception):

@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse
 
 import anyvar
 from anyvar.anyvar import AnyVar
+from anyvar.core.assemblies import ReferenceAssembly
 from anyvar.restapi import has_async_imports
 from anyvar.restapi.async_utils import (
     check_async_enabled,
@@ -99,7 +100,7 @@ async def _annotate_vcf_async(
     vcf: UploadFile,
     for_ref: bool,
     allow_async_write: bool,
-    assembly: str,
+    assembly: ReferenceAssembly,
     add_vrs_attributes: bool,
     run_id: str | None,
 ) -> RunStatusResponse | ErrorResponse:
@@ -179,7 +180,7 @@ async def _annotate_vcf_sync(
     vcf: UploadFile,
     for_ref: bool,
     allow_async_write: bool,
-    assembly: str,
+    assembly: ReferenceAssembly,
     add_vrs_attributes: bool,
 ) -> FileResponse | ErrorResponse:
     """Annotate with VRS IDs synchronously.  See `annotate_vcf()` for parameter definitions."""
@@ -241,13 +242,12 @@ async def annotate_vcf(
         ),
     ] = False,
     assembly: Annotated[
-        str,
+        ReferenceAssembly,
         Query(
-            pattern="^(GRCh38|GRCh37)$",
             description="The reference assembly for the VCF",
             openapi_examples=REFERENCE_ASSEMBLY_EXAMPLES,
         ),
-    ] = "GRCh38",
+    ] = ReferenceAssembly.GRCH38,
     add_vrs_attributes: Annotated[
         bool,
         Query(
@@ -329,7 +329,7 @@ async def _ingest_annotated_vcf_sync(
     request: Request,
     bg_tasks: BackgroundTasks,
     vcf: UploadFile,
-    assembly: str,
+    assembly: ReferenceAssembly,
     allow_async_write: bool,
     require_validation: bool,
 ) -> FileResponse | ErrorResponse | None:
@@ -359,7 +359,7 @@ async def _ingest_annotated_vcf_sync(
 async def _ingest_annotated_vcf_async(
     response: Response,
     vcf: UploadFile,
-    assembly: str,
+    assembly: ReferenceAssembly,
     allow_async_write: bool,
     require_validation: bool,
     run_id: str | None,
@@ -448,13 +448,12 @@ async def annotated_vcf(
         ),
     ] = False,
     assembly: Annotated[
-        str,
+        ReferenceAssembly,
         Query(
-            pattern="^(GRCh38|GRCh37)$",
             description="The reference assembly for the VCF",
             openapi_examples=REFERENCE_ASSEMBLY_EXAMPLES,
         ),
-    ] = "GRCh38",
+    ] = ReferenceAssembly.GRCH38,
     run_async: Annotated[
         bool,
         Query(

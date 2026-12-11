@@ -7,6 +7,7 @@ from ga4gh.cat_vrs import models as cat_vrs
 from ga4gh.vrs import models as vrs
 
 from anyvar.core import metadata
+from anyvar.core.assemblies import ReferenceAssembly
 
 _DELETION_GRCH37_ALLELE_DIGEST = "d6ru7RcuVO0-v3TtPFX5fZz-GLQDhMVb"
 _DELETION_GRCH37_LOCATION_DIGEST = "JOFKL4nL5mRUlO_xLwQ8VOD1v7mxhs3I"
@@ -35,12 +36,12 @@ REFERENCE_ASSEMBLY_EXAMPLES = {
     "grch38": {
         "summary": "GRCh38 assembly",
         "description": "Use for a VCF with coordinates on GRCh38.",
-        "value": "GRCh38",
+        "value": ReferenceAssembly.GRCH38,
     },
     "grch37": {
         "summary": "GRCh37 assembly",
         "description": "Use for a VCF with coordinates on GRCh37.",
-        "value": "GRCh37",
+        "value": ReferenceAssembly.GRCH37,
     },
 }
 

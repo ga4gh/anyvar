@@ -12,6 +12,7 @@ from celery.result import AsyncResult
 from dotenv import load_dotenv
 
 import anyvar
+from anyvar.core.assemblies import ReferenceAssembly
 from anyvar.restapi.schema import VariationRequest
 from anyvar.translate.register import register_variations as _register_variations
 from anyvar.vcf.ingest import (
@@ -216,7 +217,7 @@ def annotate_vcf(
             Path(input_file_path),
             Path(output_file_path),
             compute_for_ref=for_ref,
-            assembly=assembly,
+            assembly=ReferenceAssembly(assembly),
             vrs_attributes=add_vrs_attributes,
         )
         elapsed = datetime.datetime.now(tz=datetime.UTC) - task_start
@@ -275,7 +276,7 @@ def ingest_annotated_vcf(
         av = get_anyvar_app()
 
         conflicts_file = register_existing_annotations(
-            av, Path(input_file_path), assembly, require_validation
+            av, Path(input_file_path), ReferenceAssembly(assembly), require_validation
         )
 
         elapsed = datetime.datetime.now(tz=datetime.UTC) - task_start

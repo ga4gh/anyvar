@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, computed_field
 
 from anyvar import __version__
 from anyvar.core import metadata, objects
-from anyvar.mapping.liftover import ReferenceAssembly
+from anyvar.core.assemblies import ReferenceAssembly
 from anyvar.restapi.examples import (
     GET_OBJECT_RESPONSE_EXAMPLES,
     REGISTER_VARIATION_RESPONSE_EXAMPLES,
@@ -123,7 +123,7 @@ class ImplMetadata(BaseModel):
 class CapabilitiesMetadata(BaseModel):
     """Define substructure for reporting metadata about service capabilities"""
 
-    liftover_assemblies: list[str] = ["GRCh38", "GRCh37"]
+    liftover_assemblies: list[ReferenceAssembly] = list(ReferenceAssembly)
 
 
 class ServiceInfo(BaseModel):
@@ -189,8 +189,6 @@ class SupportedVariationType(StrEnum):
 
 class VariationRequest(BaseModel):
     """Describe request structure for the PUT and POST /variation endpoints"""
-
-    model_config = ConfigDict(use_enum_values=True)
 
     definition: StrictStr
     input_type: SupportedVariationType | None = None

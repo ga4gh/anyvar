@@ -163,7 +163,7 @@ class VrsPythonTranslator(Translator):
         :kwargs:
             assembly_name(str) -> Assembly name for ``var``.
             Only used when ``var`` uses gnomad format.
-            Defaults to "GRCh38". Must be "GRCh38" or "GRCh7"
+            Defaults to "GRCh38". Must be "GRCh38" or "GRCh37"
             VRS-Python sets a default, but we should set a default just in case
             VRS-Python ever changes the default.
         :returns: VRS variation object if able to translate
