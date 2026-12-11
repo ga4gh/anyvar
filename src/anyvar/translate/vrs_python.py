@@ -1,7 +1,6 @@
 """Normalize incoming variation descriptions with the VRS-Python library."""
 
 import logging
-from os import environ
 from warnings import warn
 
 from biocommons.seqrepo import SeqRepo
@@ -10,6 +9,7 @@ from ga4gh.vrs import models
 from ga4gh.vrs.dataproxy import SeqRepoDataProxy, _DataProxy, create_dataproxy
 from ga4gh.vrs.extras.translator import AlleleTranslator, CnvTranslator
 
+from anyvar.config import get_settings
 from anyvar.core.objects import SupportedVrsVariation
 from anyvar.translate.base import TranslationError, Translator
 
@@ -122,11 +122,9 @@ class VrsPythonTranslator(Translator):
             dataproxy
         """
         if not seqrepo_proxy:
-            seqrepo_uri = environ.get(
-                "SEQREPO_DATAPROXY_URI", "seqrepo+http://localhost:5000/seqrepo"
-            )
             self.dp = create_dataproxy(
-                seqrepo_uri, disable_healthcheck=disable_healthcheck
+                get_settings().SEQREPO_DATAPROXY_URI,
+                disable_healthcheck=disable_healthcheck,
             )
         else:
             self.dp = seqrepo_proxy

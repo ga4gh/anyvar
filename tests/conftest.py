@@ -8,6 +8,7 @@ from ga4gh.vrs import models
 from pydantic import BaseModel
 
 from anyvar.anyvar import AnyVar, create_projector, create_storage, create_translator
+from anyvar.config import get_settings
 from anyvar.core import objects
 from anyvar.restapi.main import app as anyvar_restapi
 from anyvar.restapi.schema import ServiceInfo
@@ -18,6 +19,14 @@ from anyvar.translate.base import Translator
 pytest_plugins = ("celery.contrib.pytest",)
 
 os.environ["WAGS_TAILS_DIR"] = str(Path(__file__).parent / "data")
+
+
+@pytest.fixture(autouse=True)
+def _clear_settings_cache():
+    """Re-read settings in every test, so env changes made by a test take effect."""
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 def pytest_runtest_setup(item):

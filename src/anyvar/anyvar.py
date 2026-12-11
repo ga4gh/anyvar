@@ -3,12 +3,12 @@
 import datetime
 import importlib.util
 import logging
-import os
 from collections.abc import Iterable
 from urllib.parse import urlparse
 
 from ga4gh.vrs import models as vrs_models
 
+from anyvar.config import get_settings
 from anyvar.core import metadata, objects
 from anyvar.core.categorical_variants import (
     CanonicalAllele,
@@ -16,7 +16,6 @@ from anyvar.core.categorical_variants import (
     is_expected_molecule_type,
 )
 from anyvar.mapping.protocols import VariantProjectorProtocol
-from anyvar.storage import DEFAULT_STORAGE_URI
 from anyvar.storage.base import Storage
 from anyvar.storage.no_db import NoObjectStore
 from anyvar.translate.base import Translator
@@ -33,11 +32,7 @@ def get_storage_uri(uri_override: str | None) -> str:
     :param uri_override: A string URI that overrides the default options
     :return: The correct URI
     """
-    return (
-        os.environ.get("ANYVAR_STORAGE_URI", DEFAULT_STORAGE_URI)
-        if uri_override is None
-        else uri_override
-    )
+    return get_settings().ANYVAR_STORAGE_URI if uri_override is None else uri_override
 
 
 def create_storage(uri: str | None = None) -> Storage:
@@ -100,8 +95,8 @@ def has_queueing_enabled() -> bool:
     return (
         importlib.util.find_spec("aiofiles") is not None
         and importlib.util.find_spec("celery") is not None
-        and os.environ.get("CELERY_BROKER_URL", "") != ""
-        and os.environ.get("ANYVAR_VCF_ASYNC_WORK_DIR", "") != ""
+        and get_settings().CELERY_BROKER_URL is not None
+        and get_settings().ANYVAR_VCF_ASYNC_WORK_DIR is not None
     )
 
 
@@ -109,7 +104,7 @@ def has_variations_queueing_enabled() -> bool:
     """Determine whether or not asynchronous task queueing is enabled for variations"""
     return (
         importlib.util.find_spec("celery") is not None
-        and os.environ.get("CELERY_BROKER_URL", "") != ""
+        and get_settings().CELERY_BROKER_URL is not None
     )
 
 
@@ -127,7 +122,7 @@ def create_projector(translator: Translator):  # noqa: ANN201
     :param translator: Translator instance (provides the SeqRepo DataProxy)
     :return: VariantProjector instance, or None if not available/enabled
     """
-    if os.environ.get("ANYVAR_ENABLE_PROJECTION", "").lower() != "true":
+    if not get_settings().ANYVAR_ENABLE_PROJECTION:
         _logger.debug("Projection not enabled (ANYVAR_ENABLE_PROJECTION not set)")
         return None
 

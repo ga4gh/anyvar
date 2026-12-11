@@ -12,6 +12,7 @@ Core Functions and Utilities
    :template: module_summary.rst
 
    anyvar.anyvar
+   anyvar.config
    anyvar.core.metadata
    anyvar.core.objects
    anyvar.core.categorical_variants

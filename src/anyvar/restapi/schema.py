@@ -1,6 +1,5 @@
 """Provide response definitions to REST API endpoint."""
 
-import os
 from collections.abc import Iterable
 from datetime import datetime
 from enum import StrEnum
@@ -19,6 +18,7 @@ from ga4gh.vrs import (
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, computed_field
 
 from anyvar import __version__
+from anyvar.config import get_settings
 from anyvar.core import metadata, objects
 from anyvar.mapping.liftover import ReferenceAssembly
 from anyvar.restapi.examples import (
@@ -90,33 +90,30 @@ class ImplMetadata(BaseModel):
         return vrs_python_version
 
     seqrepo_version: str | None = Field(
-        default_factory=lambda: ImplMetadata._get_env_var_path_name(
-            "SEQREPO_DATAPROXY_URI"
+        default_factory=lambda: ImplMetadata._path_name(
+            get_settings().SEQREPO_DATAPROXY_URI
         )
     )
     uta_schema: str | None = Field(
-        default_factory=lambda: ImplMetadata._get_env_var_path_name("UTA_DB_URL")
+        default_factory=lambda: ImplMetadata._path_name(get_settings().UTA_DB_URL)
     )
 
     @staticmethod
-    def _get_env_var_path_name(env_var: str) -> str | None:
-        """Extract the name (i.e., final path component) from a path-like environment variable.
-        If the environment variable is unset or empty, returns `None`.
+    def _path_name(value: str | None) -> str | None:
+        """Extract the name (i.e., final path component) from a path-like setting.
+        If the value is unset or empty, returns `None`.
 
-        :param env_var: The path-like environment variable from which a name will be extracted
+        :param value: The path-like value from which a name will be extracted
         :return: The path name; i.e. the final component of the path
 
         Example:
-        >>> os.environ.setdefault(
-        ...     "SEQREPO_DATAPROXY_URI",
-        ...     "seqrepo+file:///usr/local/share/seqrepo/2024-12-20",
+        >>> ImplMetadata._path_name(
+        ...     "seqrepo+file:///usr/local/share/seqrepo/2024-12-20"
         ... )
-        >>> path_name = ImplMetadata._get_env_var_path_name("SEQREPO_DATAPROXY_URI")
-        >>> print(path_name)
-        "2024-12-20"
+        '2024-12-20'
 
         """
-        path = Path(os.environ.get(env_var) or "")
+        path = Path(value or "")
         return path.name or None
 
 
