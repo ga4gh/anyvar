@@ -15,7 +15,11 @@ from ga4gh.core import ga4gh_identify
 from ga4gh.vrs import models, normalize
 from ga4gh.vrs.dataproxy import _DataProxy
 
-from anyvar.core.assemblies import ReferenceAssembly  # noqa: F401 (re-exported)
+# ReferenceAssembly now lives in anyvar.core.assemblies. It is re-exported here
+# because this was its public import path from 1.0.0 onward, and downstream code
+# still uses it (e.g. GenomicMedLab/AnyVLM imports it from this module). Remove
+# the re-export only in a major release.
+from anyvar.core.assemblies import ReferenceAssembly  # noqa: F401
 from anyvar.core.metadata import VariationMapping, VariationMappingType
 from anyvar.core.objects import SupportedVrsVariation
 from anyvar.storage.base import Storage
