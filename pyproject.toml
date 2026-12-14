@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "fastapi>=0.103.0",  # required for openapi_examples support
+    "fastapi>=0.165.2",  # earlier versions break with opentelemetry-api>=1.46
     "python-multipart",  # required for fastapi file uploads
     "uvicorn",
     "ga4gh.vrs[extras]>=2.3.2,<3.0",
@@ -31,10 +31,6 @@ dependencies = [
     "bioutils",
     "biocommons.seqrepo",
     "pyjwt[crypto]",
-    # fastapi<=0.165.1 passes `version` to `get_logger()` positionally, which
-    # opentelemetry-api 1.46.0 made keyword-only. Remove once fastapi is compatible:
-    # https://github.com/fastapi/fastapi/discussions/16870
-    "opentelemetry-api<1.46",
 ]
 dynamic = ["version"]
 
