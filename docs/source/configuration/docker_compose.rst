@@ -96,6 +96,8 @@ mount your existing directory into the ``anyvar`` container.
 
 Make sure the snapshot path (e.g. ``2024-12-20``) exists under ``$SEQREPO_ROOT_DIR`` and matches ``SEQREPO_INSTANCE_DIR``.
 
+The AnyVar image runs as the unprivileged user ``anyvar`` (UID 1000), so the snapshot must be readable by that user. A snapshot fetched with ``seqrepo pull`` under the default umask is world-readable; check the permissions if it was created with a restrictive umask (e.g. ``077``) or copied by a restricted account.
+
 Copying a host SeqRepo into a Docker volume
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
