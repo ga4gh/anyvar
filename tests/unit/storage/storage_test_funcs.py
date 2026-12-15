@@ -13,6 +13,7 @@ from anyvar.storage.base import (
     InvalidSearchParamsError,
     Storage,
 )
+from anyvar.storage.sqlalchemy import SqlAlchemyStorage
 
 
 def run_db_lifecycle(storage: Storage, validated_vrs_alleles: dict[str, models.Allele]):
@@ -604,3 +605,16 @@ def run_canonical_alleles_crud(
     storage.add_ca_catvar(ca_input)
     result = storage.get_ca_catvar(clingen_id)
     assert result == ca_input
+
+
+def run_add_objects_in_chunks(
+    storage: SqlAlchemyStorage, validated_vrs_alleles: dict[str, models.Allele]
+):
+    """Every object is stored when inserts are split into chunks, including a partial last chunk"""
+    alleles = list(validated_vrs_alleles.values())
+    storage.INSERT_CHUNK_ROWS = len(alleles) - 1  # one full chunk, one partial
+
+    storage.add_objects(alleles)
+
+    stored = storage.get_objects(models.Allele, [a.id for a in alleles])
+    assert {a.id for a in stored} == {a.id for a in alleles}

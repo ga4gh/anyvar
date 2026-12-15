@@ -88,9 +88,10 @@ class SqlAlchemyStorage(Storage):
             session.execute(delete(orm.VrsObject))
             session.execute(delete(orm.Extension))
 
-    # Rows per multi-row INSERT. Postgres allows at most 65,535 bind parameters per
-    # statement, and the widest table has well under 65 columns.
-    _INSERT_CHUNK_ROWS = 1000
+    # Rows per multi-row INSERT. Keeps statements a reasonable size, and under the
+    # 65,535 bind-parameter limit of drivers that bind server-side (psycopg 3,
+    # asyncpg); psycopg2 interpolates client-side and isn't subject to it.
+    INSERT_CHUNK_ROWS = 1000
 
     def _insert_ignore_conflict(
         self, session: Session, orm_model: type[orm.Base], values: list[dict]
@@ -110,8 +111,8 @@ class SqlAlchemyStorage(Storage):
             return
         unset = {key for key in values[0] if all(row[key] is None for row in values)}
         rows = [{k: v for k, v in row.items() if k not in unset} for row in values]
-        for start in range(0, len(rows), self._INSERT_CHUNK_ROWS):
-            chunk = rows[start : start + self._INSERT_CHUNK_ROWS]
+        for start in range(0, len(rows), self.INSERT_CHUNK_ROWS):
+            chunk = rows[start : start + self.INSERT_CHUNK_ROWS]
             session.execute(insert(orm_model).values(chunk).on_conflict_do_nothing())
 
     def add_objects(self, objects: Iterable[anyvar_objects.SupportedVrsObject]) -> None:
