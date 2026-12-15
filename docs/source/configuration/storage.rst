@@ -16,7 +16,7 @@ AnyVar supports several different database engines. Use the ``ANYVAR_STORAGE_URI
      - ``"postgresql://postgres@localhost:5432/anyvar"``
 
 
-* A `libpq connection string <https://www.postgresql.org/docs/current/libpq.html>`_ constructs a PostgreSQL connection. This is the default database engine and is recommended for most use cases.
+* A `libpq connection string <https://www.postgresql.org/docs/current/libpq.html>`_ constructs a PostgreSQL connection. This is the default database engine and is recommended for most use cases. AnyVar connects with `psycopg 3 <https://www.psycopg.org/psycopg3/>`_, installed by the ``postgres`` extra; a ``postgresql://`` URI is treated as ``postgresql+psycopg://``.
 * a URI with a ``duckdb://`` scheme constructs a `DuckDB <https://duckdb.org/>`_ connection. Use a relative file path, eg ``duckdb:///my_variants.duckdb``, for a file-based instance, or ``duckdb:///:memory:`` for an in-memory instance. See the :py:class:`~anyvar.storage.duckdb` API reference page for more information.
 * An empty string (ie ``export ANYVAR_STORAGE_URI=""``) enables :ref:`stateless mode <stateless_mode>`.
 

@@ -4,7 +4,7 @@ AnyVar: Python library and FastAPI service that validates, normalizes, identifie
 
 ## Setup and checks
 
-- Quickest environment, a superset of what CI installs: `uv sync --group test --group dev --extra queueing --extra duckdb`, then prefix commands with `uv run`. Add `--extra postgres` / `--extra projection` as needed. `make devready` is the pip/venv route.
+- Quickest environment, a superset of what CI installs: `uv sync --group test --group dev --extra queueing --extra duckdb --extra postgres`, then prefix commands with `uv run`. Add `--extra projection` as needed. The `postgres` extra installs psycopg 3's compiled build; without it, psycopg 3 arrives through cool-seq-tool as the much slower pure-Python build. `make devready` is the pip/venv route.
 - Before calling a change done, run `ruff format && ruff check --fix`, `pytest -m ci_ok` and `uv run --frozen prek run --all-files`.
 - `uv.lock` is committed, and CI installs with `uv sync --locked`. After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. Plain `uv run` silently rewrites a stale lock, which hides the `uv-lock-check` pre-commit hook's failure. So run prek as `uv run --frozen prek` or `.venv/bin/prek`.
 - Ruff runs with `select = ["ALL"]`, so expect docstring, annotation and naming rules. Fix the code. Narrow `# noqa: <RULE>` comments are used only for deliberate patterns, mainly `PLC0415` on optional-dependency imports (see below). Per-file ignores live in `pyproject.toml`.

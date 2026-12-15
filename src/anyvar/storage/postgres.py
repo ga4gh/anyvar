@@ -1,6 +1,5 @@
 """Provide PostgreSQL-based storage implementation."""
 
-import json
 from pathlib import Path
 
 from alembic import command
@@ -14,12 +13,13 @@ from sqlalchemy import (
     delete,
     func,
     inspect,
+    type_coerce,
 )
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
 from anyvar.storage import orm
-from anyvar.storage.alembic_config import configure_alembic
+from anyvar.storage.alembic_config import configure_alembic, with_psycopg_driver
 from anyvar.storage.sqlalchemy import SqlAlchemyStorage
 
 
@@ -29,9 +29,10 @@ class PostgresObjectStore(SqlAlchemyStorage):
     def __init__(self, db_url: str, *args, **kwargs) -> None:
         """Initialize PostgreSQL storage.
 
-        :param db_url: Database connection URL (e.g., postgresql://user:pass@host:port/db)
+        :param db_url: Database connection URL (e.g., postgresql://user:pass@host:port/db).
+            A URL without a driver uses psycopg 3.
         """
-        super().__init__(db_url=db_url)
+        super().__init__(db_url=with_psycopg_driver(db_url))
         self._create_indices(self.engine)
 
     def _create_tables(self) -> None:
@@ -130,7 +131,7 @@ class PostgresObjectStore(SqlAlchemyStorage):
         if name:
             stmt = stmt.where(orm.Extension.name == name)
             if value:
-                stmt = stmt.where(orm.Extension.value == json.dumps(value))
+                stmt = stmt.where(orm.Extension.value == type_coerce(value, JSONB))
         with self.session_factory() as session, session.begin():
             result = session.execute(stmt)
             return result.rowcount or 0

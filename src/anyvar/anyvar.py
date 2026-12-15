@@ -51,7 +51,8 @@ def create_storage(uri: str | None = None) -> Storage:
 
     The URI format is as follows:
 
-    * PostgreSQL: ``postgresql://[username]:[password]@[domain]/[database]``
+    * PostgreSQL: ``postgresql://[username]:[password]@[domain]/[database]``, using
+      psycopg 3 (``postgresql+psycopg://`` is also accepted)
     * DuckDB: ``duckdb:///:memory:` or ``duckdb:///relative/path/to/file``
 
     For no database (for testing or non-persistent use cases), use an empty string.
@@ -60,7 +61,7 @@ def create_storage(uri: str | None = None) -> Storage:
     """
     uri = get_storage_uri(uri_override=uri)
     parsed_uri = urlparse(uri)
-    if parsed_uri.scheme == "postgresql":
+    if parsed_uri.scheme in ("postgresql", "postgresql+psycopg"):
         from anyvar.storage.postgres import PostgresObjectStore  # noqa: PLC0415
 
         storage = PostgresObjectStore(uri)
