@@ -15,8 +15,6 @@ from sqlalchemy import (
     func,
     inspect,
 )
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
 
 from anyvar.storage import orm
 from anyvar.storage.alembic_config import configure_alembic
@@ -80,16 +78,6 @@ class PostgresObjectStore(SqlAlchemyStorage):
         """Wait for all background writes to complete.
         NOTE: This is a no-op for synchronous storage backends.
         """
-
-    def _insert_ignore_conflict(
-        self, session: Session, orm_model: type[orm.Base], values: list[dict]
-    ) -> None:
-        """Perform an insert of the given values, ignoring ID conflicts
-
-        Should be implemented using specific engines/dialects of subclasses
-        """
-        stmt = insert(orm_model).on_conflict_do_nothing()
-        session.execute(stmt, values)
 
     def _overlaps_interval_predicate(
         self,
