@@ -23,7 +23,7 @@ RUN python3.12 -m venv /app/venv \
 COPY .git /app/.git
 RUN git reset --hard HEAD
 ENV PATH=/app/venv/bin:$PATH
-RUN pip install -e '.[queueing,postgres,projection]' --group dev --group test
+RUN pip install -e '.[queueing,postgres,projection]'
 
 FROM python:3.12-slim AS anyvar
 
@@ -37,6 +37,11 @@ COPY --from=build /app/alembic.ini /app/alembic.ini
 COPY --from=build /app/alembic /app/alembic
 
 ENV PATH=/app/venv/bin:$PATH
+
+# Run as an unprivileged user. Its home directory has to be writable: agct
+# downloads liftover chain files to ~/.local/share/wags_tails on first use.
+RUN useradd --create-home --uid 1000 --user-group anyvar
+USER anyvar
 
 EXPOSE 8000
 
