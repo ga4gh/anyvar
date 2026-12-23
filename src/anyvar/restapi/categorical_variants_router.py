@@ -133,16 +133,18 @@ def put_canonical_allele(
     allele = catvar.constraints[0].root.allele
     if av.projector:
         project_and_register_variations(av.projector, av.object_store, allele)
-    try:
-        lo_allele = liftover.liftover_and_register_variant(
-            allele, av.object_store, av.translator.dp
-        )
-    except liftover.LiftoverError:
-        pass
-    else:
-        if av.projector:
-            # add projections for liftover result if successful
-            project_and_register_variations(av.projector, av.object_store, lo_allele)
+        
+    if getattr(av, "liftover_enabled", True):
+        try:
+            lo_allele = liftover.liftover_and_register_variant(
+                allele, av.object_store, av.translator.dp
+            )
+        except liftover.LiftoverError:
+            pass
+        else:
+            if av.projector:
+                # add projections for liftover result if successful
+                project_and_register_variations(av.projector, av.object_store, lo_allele)
 
 
 @catvar_router.get("/canonical_alleles/{ca_id}", response_model_exclude_none=True)
