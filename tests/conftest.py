@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 
 import pytest
-from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 from ga4gh.vrs import models
 from pydantic import BaseModel
@@ -12,6 +11,7 @@ from anyvar.anyvar import AnyVar, create_projector, create_storage, create_trans
 from anyvar.core import objects
 from anyvar.restapi.main import app as anyvar_restapi
 from anyvar.restapi.schema import ServiceInfo
+from anyvar.startup import init_process
 from anyvar.storage.base import Storage
 from anyvar.translate.base import Translator
 
@@ -40,11 +40,11 @@ def pytest_runtest_setup(item):
 
 @pytest.fixture(scope="session", autouse=True)
 def load_env():
-    """Load `.env` file.
+    """Load `.env` file and apply process-wide settings, as the app and worker do.
 
     Must set `autouse=True` to run before other fixtures or test cases.
     """
-    load_dotenv()
+    init_process()
 
 
 @pytest.fixture(scope="session")
