@@ -4,6 +4,7 @@ from ga4gh.vrs import models
 from anyvar.storage.duckdb import DuckDbObjectStore
 
 from .storage_test_funcs import (
+    run_add_objects_in_chunks,
     run_alleles_crud,
     run_db_lifecycle,
     run_extensions_crud,
@@ -107,3 +108,11 @@ def test_psqs_crud(
     duckdb_storage: DuckDbObjectStore, validated_vrs_alleles: dict[str, models.Allele]
 ):
     run_psqs_crud(duckdb_storage, validated_vrs_alleles)
+
+
+@pytest.mark.ci_ok
+def test_add_objects_in_chunks(
+    duckdb_storage: DuckDbObjectStore,
+    validated_vrs_alleles: dict[str, models.Allele],
+):
+    run_add_objects_in_chunks(duckdb_storage, validated_vrs_alleles)

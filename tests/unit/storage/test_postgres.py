@@ -8,6 +8,7 @@ from ga4gh.vrs import models
 from anyvar.storage.postgres import PostgresObjectStore
 
 from .storage_test_funcs import (
+    run_add_objects_in_chunks,
     run_alleles_crud,
     run_canonical_alleles_crud,
     run_db_lifecycle,
@@ -127,3 +128,11 @@ def test_canonicalalleles_crud(
     validated_vrs_alleles: dict[str, models.Allele],
 ):
     run_canonical_alleles_crud(postgres_storage, validated_vrs_alleles)
+
+
+@pytest.mark.ci_ok
+def test_add_objects_in_chunks(
+    postgres_storage: PostgresObjectStore,
+    validated_vrs_alleles: dict[str, models.Allele],
+):
+    run_add_objects_in_chunks(postgres_storage, validated_vrs_alleles)

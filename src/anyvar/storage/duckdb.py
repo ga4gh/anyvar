@@ -27,8 +27,6 @@ import json
 
 from pydantic import JsonValue
 from sqlalchemy import ColumnElement, delete, func, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from anyvar.storage import orm
@@ -77,16 +75,6 @@ class DuckDbObjectStore(SqlAlchemyStorage):
             # Delete other tables
             session.execute(delete(orm.VrsObject))
             session.execute(delete(orm.Extension))
-
-    def _insert_ignore_conflict(
-        self, session: Session, orm_model: type[orm.Base], values: list[dict]
-    ) -> None:
-        """Perform an insert of the given values, ignoring ID conflicts
-
-        Should be implemented using specific engines/dialects of subclasses
-        """
-        stmt = insert(orm_model).on_conflict_do_nothing()
-        session.execute(stmt, values)
 
     def _extension_delete_predicates(
         self,

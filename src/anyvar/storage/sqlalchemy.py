@@ -22,6 +22,7 @@ from sqlalchemy import (
     select,
     union_all,
 )
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, sessionmaker
@@ -87,18 +88,32 @@ class SqlAlchemyStorage(Storage):
             session.execute(delete(orm.VrsObject))
             session.execute(delete(orm.Extension))
 
-    @abstractmethod
+    # Rows per multi-row INSERT. Keeps statements a reasonable size, and under the
+    # 65,535 bind-parameter limit of drivers that bind server-side (psycopg 3,
+    # asyncpg); psycopg2 interpolates client-side and isn't subject to it.
+    INSERT_CHUNK_ROWS = 1000
+
     def _insert_ignore_conflict(
         self, session: Session, orm_model: type[orm.Base], values: list[dict]
     ) -> None:
-        """Perform an insert of the given values sets, ignoring ID conflicts
+        """Insert rows, skipping any that conflict with an existing row.
 
-        Should be implemented using specific engines/dialects of subclasses
+        Sends one multi-row ``INSERT ... VALUES`` per chunk of rows. Passing a list of
+        values to ``session.execute`` instead makes psycopg2 send one statement per row.
+        Keys that are ``None`` in every row are left out, so the database fills in their
+        defaults (e.g. the extension ID sequence).
 
-        :param session:
-        :param orm_model:
-        :param values:
+        :param session: session to execute in
+        :param orm_model: ORM model of the table to insert into
+        :param values: rows to insert, as column values
         """
+        if not values:
+            return
+        unset = {key for key in values[0] if all(row[key] is None for row in values)}
+        rows = [{k: v for k, v in row.items() if k not in unset} for row in values]
+        for start in range(0, len(rows), self.INSERT_CHUNK_ROWS):
+            chunk = rows[start : start + self.INSERT_CHUNK_ROWS]
+            session.execute(insert(orm_model).values(chunk).on_conflict_do_nothing())
 
     def add_objects(self, objects: Iterable[anyvar_objects.SupportedVrsObject]) -> None:
         """Add multiple VRS objects to storage.
