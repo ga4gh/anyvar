@@ -61,7 +61,9 @@ class VcfRegistrar(VcfAnnotator):
     def __init__(self, data_proxy: _DataProxy, **kwargs) -> None:  # noqa: D107
         av: AnyVar | None = kwargs.get("av")
         if av is None:
-            raise ValueError
+            raise ValueError(
+                "VcfRegistrar requires an AnyVar instance as the `av` argument"
+            )
         self.av: AnyVar = av
         self.vrs_object_registration_batcher = VrsObjectRegistrationBatcher(self.av)
         super().__init__(data_proxy)
