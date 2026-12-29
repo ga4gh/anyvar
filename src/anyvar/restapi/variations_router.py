@@ -38,7 +38,7 @@ from anyvar.restapi.variation_request import (
     variation_request_body,
 )
 from anyvar.restapi.vrs_objects import get_vrs_object
-from anyvar.storage.base import IncompleteVrsObjectError
+from anyvar.storage.base import IncompleteVrsObjectError, InvalidSearchParamsError
 from anyvar.translate.register import (
     add_projection_mappings as _add_projection_mappings,
 )
@@ -289,6 +289,7 @@ def search_variations(
         int,
         Query(
             ...,
+            ge=0,
             description="Start position for genomic region",
             openapi_examples=SEARCH_START_EXAMPLES,
         ),
@@ -297,6 +298,7 @@ def search_variations(
         int,
         Query(
             ...,
+            ge=0,
             description="End position for genomic region",
             openapi_examples=SEARCH_END_EXAMPLES,
         ),
@@ -325,6 +327,11 @@ def search_variations(
         page = av.object_store.search_alleles(
             refget_accession, start, end, page_size=page_size, cursor=cursor
         )
+    except InvalidSearchParamsError as e:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail=f"Invalid search parameters: {e}",
+        ) from e
     except NotImplementedError as e:
         raise HTTPException(
             status_code=HTTPStatus.NOT_IMPLEMENTED,

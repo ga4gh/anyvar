@@ -499,6 +499,22 @@ def run_search_alleles(
             braf_variant.location.sequenceReference.refgetAccession, 10, 9
         )
 
+    # malformed cursors are reported as invalid search params
+    with pytest.raises(InvalidSearchParamsError):
+        storage.search_alleles(
+            braf_variant.location.sequenceReference.refgetAccession,
+            1,
+            10,
+            cursor="not-a-valid-cursor",
+        )
+    with pytest.raises(InvalidSearchParamsError):
+        storage.search_alleles(
+            braf_variant.location.sequenceReference.refgetAccession,
+            1,
+            10,
+            cursor="eyJmb28iOjF9",  # base64 of {"foo":1}
+        )
+
     # intervals adjacent to, but not within sequence location of, larger indels/RLEs
     assert (
         storage.search_alleles(
