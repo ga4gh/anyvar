@@ -219,9 +219,16 @@ class Storage(ABC):
         :param cursor: opaque key included with previous result
         :return: start and ID values indicating the first row of the next page
         """
-        raw = base64.urlsafe_b64decode(cursor.encode())
-        obj = json.loads(raw)
-        return int(obj["start"]), str(obj["id"])
+        try:
+            raw = base64.urlsafe_b64decode(cursor.encode())
+            obj = json.loads(raw)
+            start = int(obj["start"])
+            allele_id = obj["id"]
+        except (ValueError, KeyError, TypeError) as err:
+            raise InvalidSearchParamsError("Invalid search cursor") from err
+        if not isinstance(allele_id, str):
+            raise InvalidSearchParamsError("Invalid search cursor")
+        return start, allele_id
 
     @abstractmethod
     def search_alleles(

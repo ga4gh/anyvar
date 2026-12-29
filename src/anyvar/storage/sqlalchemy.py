@@ -372,9 +372,16 @@ class SqlAlchemyStorage(Storage):
         :param cursor: opaque key included with previous result
         :return: start and ID values indicating the first row of the next page
         """
-        raw = base64.urlsafe_b64decode(cursor.encode())
-        obj = json.loads(raw)
-        return int(obj["start"]), str(obj["id"])
+        try:
+            raw = base64.urlsafe_b64decode(cursor.encode())
+            obj = json.loads(raw)
+            start = int(obj["start"])
+            allele_id = obj["id"]
+        except (ValueError, KeyError, TypeError) as err:
+            raise InvalidSearchParamsError("Invalid search cursor") from err
+        if not isinstance(allele_id, str):
+            raise InvalidSearchParamsError("Invalid search cursor")
+        return start, allele_id
 
     def _overlaps_interval_predicate(
         self, start: int, stop: int
@@ -438,7 +445,9 @@ class SqlAlchemyStorage(Storage):
         :raise InvalidSearchParamsError: if above search param requirements are violated
         """
         if start < 0 or stop < 0 or start > stop:
-            raise InvalidSearchParamsError
+            raise InvalidSearchParamsError(
+                "start and end must be non-negative and start must not be greater than end"
+            )
         seek_start: int | None = None
         seek_id: str | None = None
         if cursor:

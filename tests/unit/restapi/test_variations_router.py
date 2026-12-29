@@ -17,6 +17,7 @@ from anyvar.restapi.schema import (
     TranslationResult,
     VariationRequest,
 )
+from anyvar.storage.base import InvalidSearchParamsError
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -276,3 +277,36 @@ class TestGetVariationsRunStatus:
         mock_resolve.assert_called_once()
         call_args = mock_resolve.call_args
         assert call_args[0][0] == "run-123"
+
+
+# ---------------------------------------------------------------------------
+# GET /variations
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.ci_ok
+class TestSearchVariations:
+    def test_negative_coordinates_return_422(self, test_client):
+        """Search with negative start or end is rejected as a validation error."""
+        for start, end in [(-1, 10), (1, -1)]:
+            resp = test_client.get(
+                "/variations",
+                params={
+                    "accession": "ga4gh:SQ.test",
+                    "start": start,
+                    "end": end,
+                },
+            )
+            assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_invalid_search_params_return_422(self, test_client, mock_anyvar):
+        """Storage validation errors are returned as 422 instead of 500."""
+        mock_anyvar.object_store.search_alleles.side_effect = InvalidSearchParamsError(
+            "start and end must be non-negative and start must not be greater than end"
+        )
+        resp = test_client.get(
+            "/variations",
+            params={"accession": "ga4gh:SQ.test", "start": 10, "end": 5},
+        )
+        assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        assert "Invalid search parameters" in resp.json()["detail"]
