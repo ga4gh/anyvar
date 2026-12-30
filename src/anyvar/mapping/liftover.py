@@ -84,14 +84,16 @@ class AccessionConversionError(LiftoverError):
     error_details = "Could not convert refget accession"
 
 
-def _convert_coordinate(converter: Converter, chromosome: str, coordinate: int) -> int:
+def _convert_coordinate(
+    converter: Converter, chromosome: str, coordinate: int
+) -> tuple[int, Strand]:
     """Convert an individual coordinate to another reference genome. If the conversion is unsuccessful, raises a `CoordinateConversionError`
 
     :param converter: An AGCT Converter instance.
     :param chromosome: The chromosome number where the coordinate is found. Must be a string consisting of a) the prefix "chr", and b) a number OR "X" or "Y" -> i.e. "chr10".
     :param coordinate: A single start or end coordinate. MUST be an `int`.
-    :return: A converted coordinate value as an `int`
-    :raises: A `CoordinateConversionFailureError` if the conversion returns no results.
+    :return: A converted coordinate value as an `int`, and its strand. `Strand.NEGATIVE` means that the two reference genomes have this region in opposite orientations.
+    :raises: A `CoordinateConversionFailureError` if the conversion returns no results, or a position on another chromosome.
     :raises: A `AmbiguousCoordinateConversionError` if the conversion returns more than one result.
     """
     converted_positions = converter.convert_coordinate(
@@ -101,43 +103,55 @@ def _convert_coordinate(converter: Converter, chromosome: str, coordinate: int) 
     if len(converted_positions) > 1:
         raise AmbiguousCoordinateConversionError
 
-    if (
-        len(converted_positions) == 1
-        and converted_positions[0].strand
-        == Strand.POSITIVE  # TODO: Handle cases where coordinate converts to the negative strand. See Issue #197.
-    ):
-        return converted_positions[0].start
+    if len(converted_positions) == 1 and converted_positions[0].chrom == chromosome:
+        return converted_positions[0].start, Strand(converted_positions[0].strand)
 
     raise CoordinateConversionFailureError
 
 
 _PositionType = TypeVar("_PositionType", int, models.Range)
 
+# With IUPAC ambiguity codes, which `bioutils` leaves unchanged. S, W and N are their own complements.
+_COMPLEMENT = str.maketrans("ACGTRYKMBVDH", "TGCAYRMKVBHD")
+
 
 def convert_position(
     converter: Converter, chromosome: str, position: _PositionType
-) -> _PositionType:
+) -> tuple[_PositionType, Strand]:
     """Convert a SequenceLocation position (i.e., `start` or `end`) to another reference Genome. `position` can either be a `models.Range` or an `int` - return type will match.
 
     :param converter: An AGCT Converter instance.
     :param chromosome: The chromosome number where the position is found. Must be a string consisting of a) the prefix "chr", and b) a number OR "X" or "Y" -> e.g. "chr10", "chrX", etc.
     :param position: A SequenceLocation start or end position. Can be a `models.Range` or an `int`.
 
-    :return: A lifted-over position. Type (`models.Range` or `int`) will match that of `position`
+    :return: A lifted-over position, and its strand. Type (`models.Range` or `int`) will match that of `position`
     """
     # Handle int positions
     if isinstance(position, int):
         return _convert_coordinate(converter, chromosome, position)
 
-    # Handle Range positions
-    lower_bound, upper_bound = position.root
-    lower_bound = (
-        _convert_coordinate(converter, chromosome, lower_bound) if lower_bound else None
-    )
-    upper_bound = (
-        _convert_coordinate(converter, chromosome, upper_bound) if upper_bound else None
-    )
-    return models.Range([lower_bound, upper_bound])
+    # Handle Range positions. On the negative strand, lower and upper bound trade places
+    bounds = [
+        _convert_coordinate(converter, chromosome, bound) if bound else None
+        for bound in position.root
+    ]
+    strands = {bound[1] for bound in bounds if bound}
+    if len(strands) != 1:
+        raise CoordinateConversionFailureError
+    strand = strands.pop()
+    if strand == Strand.NEGATIVE:
+        bounds.reverse()
+    coordinates = [bound[0] if bound else None for bound in bounds]
+    if None not in coordinates and coordinates[0] > coordinates[1]:
+        raise CoordinateConversionFailureError
+    return models.Range(coordinates), strand
+
+
+def _get_bounds(position: int | models.Range) -> list[int]:
+    """Get the known coordinates of a position: one for an `int`, one or two for a `models.Range`"""
+    if isinstance(position, int):
+        return [position]
+    return [bound for bound in position.root if bound is not None]
 
 
 def liftover_variant(input_variant: SupportedVrsVariation) -> SupportedVrsVariation:
@@ -170,8 +184,20 @@ def liftover_variant(input_variant: SupportedVrsVariation) -> SupportedVrsVariat
     converter = get_converter(assembly, to_assembly)
 
     # Get converted start/end positions. `convert_position` will raise a `CoordinateConversionError` if unsuccessful
-    converted_start = convert_position(converter, chromosome, start_position)  # type: ignore (`converter` and `start_position` will always be valid)
-    converted_end = convert_position(converter, chromosome, end_position)  # type: ignore (`converter` and `end_position` will always be valid)
+    converted_start, strand = convert_position(converter, chromosome, start_position)  # type: ignore (`converter` and `start_position` will always be valid)
+    converted_end, end_strand = convert_position(converter, chromosome, end_position)  # type: ignore (`converter` and `end_position` will always be valid)
+    if strand != end_strand:
+        raise CoordinateConversionFailureError
+
+    # VRS always uses the forward strand of a sequence. If the other assembly has this
+    # region in the opposite orientation, start and end trade places there, and the
+    # variant's sequence is the reverse complement.
+    if strand == Strand.NEGATIVE:
+        converted_start, converted_end = converted_end, converted_start
+
+    # Start and end can be in different chains, and then end up in the wrong order
+    if min(_get_bounds(converted_start)) > max(_get_bounds(converted_end)):
+        raise CoordinateConversionFailureError
 
     # Get converted refget_accession (without 'ga4gh:' prefix)
     new_alias = f"{to_assembly}:{chromosome}"
@@ -201,6 +227,12 @@ def liftover_variant(input_variant: SupportedVrsVariation) -> SupportedVrsVariat
 
     # Replace the location with the lifted-over version
     converted_variant.location = converted_variant_location
+
+    sequence = getattr(converted_variant.state, "sequence", None)
+    if strand == Strand.NEGATIVE and sequence is not None:
+        converted_variant.state.sequence = models.sequenceString(
+            sequence.root[::-1].translate(_COMPLEMENT)
+        )
 
     # Recompute object ID
     converted_variant.digest = None

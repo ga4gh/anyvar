@@ -490,6 +490,171 @@
         }
       },
       "comment": "NC_000011.10:g.68032291C>T (clingen.allele:CA321211)"
+    },
+    "ga4gh:VA.NM9bqoVpImTvOzvP8U1JyNCKlpqXf14O": {
+      "variation": {
+        "id": "ga4gh:VA.NM9bqoVpImTvOzvP8U1JyNCKlpqXf14O",
+        "type": "Allele",
+        "digest": "NM9bqoVpImTvOzvP8U1JyNCKlpqXf14O",
+        "location": {
+          "id": "ga4gh:SL.3m8RYdvUAaCRSiTblqzdkJ5FIBeDvS3Q",
+          "type": "SequenceLocation",
+          "digest": "3m8RYdvUAaCRSiTblqzdkJ5FIBeDvS3Q",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.S_KjnFVz-FE7M0W6yoaUDgYxLPc1jyWU"
+          },
+          "start": 145416613,
+          "end": 145416614
+        },
+        "state": {
+          "type": "LiteralSequenceExpression",
+          "sequence": "T"
+        }
+      },
+      "comment": "NM_213653.4(HJV):c.959G>T (p.Gly320Val) -- VCV000002365, grch37. region is reversed in grch38. liftover to VA.4WJcqfv-kVtOfKWZS07parBZvJcqCkZC"
+    },
+    "ga4gh:VA.4WJcqfv-kVtOfKWZS07parBZvJcqCkZC": {
+      "variation": {
+        "id": "ga4gh:VA.4WJcqfv-kVtOfKWZS07parBZvJcqCkZC",
+        "type": "Allele",
+        "digest": "4WJcqfv-kVtOfKWZS07parBZvJcqCkZC",
+        "location": {
+          "id": "ga4gh:SL.qyog569wORmwURW7IWtJ7U6nR-W7NF-u",
+          "type": "SequenceLocation",
+          "digest": "qyog569wORmwURW7IWtJ7U6nR-W7NF-u",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.Ya6Rs7DHhDeg7YaOSg1EoNi3U_nQ9SvO"
+          },
+          "start": 146018398,
+          "end": 146018399
+        },
+        "state": {
+          "type": "LiteralSequenceExpression",
+          "sequence": "A"
+        }
+      },
+      "comment": "NM_213653.4(HJV):c.959G>T (p.Gly320Val) -- VCV000002365, grch38. liftover to VA.NM9bqoVpImTvOzvP8U1JyNCKlpqXf14O"
+    },
+    "ga4gh:VA.PZnciDpPf8xyKWF7naQay8GTE77HpZ3L": {
+      "variation": {
+        "id": "ga4gh:VA.PZnciDpPf8xyKWF7naQay8GTE77HpZ3L",
+        "type": "Allele",
+        "digest": "PZnciDpPf8xyKWF7naQay8GTE77HpZ3L",
+        "location": {
+          "id": "ga4gh:SL.mODisfLMLF0B5pOkoZV2WzNsQU1F_mMN",
+          "type": "SequenceLocation",
+          "digest": "mODisfLMLF0B5pOkoZV2WzNsQU1F_mMN",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.S_KjnFVz-FE7M0W6yoaUDgYxLPc1jyWU"
+          },
+          "start": 145416633,
+          "end": 145416640
+        },
+        "state": {
+          "type": "ReferenceLengthExpression",
+          "length": 3,
+          "sequence": "CTC",
+          "repeatSubunitLength": 4
+        }
+      },
+      "comment": "NM_213653.4(HJV):c.982_985del (p.Ser328fs) -- VCV000002372, grch37. region is reversed in grch38. liftover to VA.tI-7R411OS5oU55c5fZ-S9OtBSmF1M_v"
+    },
+    "ga4gh:VA.tI-7R411OS5oU55c5fZ-S9OtBSmF1M_v": {
+      "variation": {
+        "id": "ga4gh:VA.tI-7R411OS5oU55c5fZ-S9OtBSmF1M_v",
+        "type": "Allele",
+        "digest": "tI-7R411OS5oU55c5fZ-S9OtBSmF1M_v",
+        "location": {
+          "id": "ga4gh:SL.kjjJTZuvBUMLJjMSxXnSy15Urplrux7W",
+          "type": "SequenceLocation",
+          "digest": "kjjJTZuvBUMLJjMSxXnSy15Urplrux7W",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.Ya6Rs7DHhDeg7YaOSg1EoNi3U_nQ9SvO"
+          },
+          "start": 146018372,
+          "end": 146018379
+        },
+        "state": {
+          "type": "ReferenceLengthExpression",
+          "length": 3,
+          "sequence": "GAG",
+          "repeatSubunitLength": 4
+        }
+      },
+      "comment": "NM_213653.4(HJV):c.982_985del (p.Ser328fs) -- VCV000002372, grch38. liftover to VA.PZnciDpPf8xyKWF7naQay8GTE77HpZ3L"
+    },
+    "ga4gh:VA.IYeWnOyqvcu1bhWiWVtMd6p2Hzu9N5x4": {
+      "variation": {
+        "id": "ga4gh:VA.IYeWnOyqvcu1bhWiWVtMd6p2Hzu9N5x4",
+        "type": "Allele",
+        "digest": "IYeWnOyqvcu1bhWiWVtMd6p2Hzu9N5x4",
+        "location": {
+          "id": "ga4gh:SL.aiJZH3nJFWQOE80j-i0BgXnzG2R-WqBq",
+          "type": "SequenceLocation",
+          "digest": "aiJZH3nJFWQOE80j-i0BgXnzG2R-WqBq",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.S_KjnFVz-FE7M0W6yoaUDgYxLPc1jyWU"
+          },
+          "start": 145508476,
+          "end": 145508476
+        },
+        "state": {
+          "type": "LiteralSequenceExpression",
+          "sequence": "AGCG"
+        }
+      },
+      "comment": "NM_005105.5(RBM8A):c.207_208insAGCG (p.Val70fs) -- VCV000030466, grch37. region is reversed in grch38. liftover to VA.uLBo1SrazXYO6c32C-UFCgiOEZsJHHLx"
+    },
+    "ga4gh:VA.uLBo1SrazXYO6c32C-UFCgiOEZsJHHLx": {
+      "variation": {
+        "id": "ga4gh:VA.uLBo1SrazXYO6c32C-UFCgiOEZsJHHLx",
+        "type": "Allele",
+        "digest": "uLBo1SrazXYO6c32C-UFCgiOEZsJHHLx",
+        "location": {
+          "id": "ga4gh:SL.-0b3mdJwba-pu6AskpPD0SW-wNHTkX-f",
+          "type": "SequenceLocation",
+          "digest": "-0b3mdJwba-pu6AskpPD0SW-wNHTkX-f",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.Ya6Rs7DHhDeg7YaOSg1EoNi3U_nQ9SvO"
+          },
+          "start": 145926616,
+          "end": 145926616
+        },
+        "state": {
+          "type": "LiteralSequenceExpression",
+          "sequence": "CGCT"
+        }
+      },
+      "comment": "NM_005105.5(RBM8A):c.207_208insAGCG (p.Val70fs) -- VCV000030466, grch38. liftover to VA.IYeWnOyqvcu1bhWiWVtMd6p2Hzu9N5x4"
+    },
+    "ga4gh:VA.BMjwj9EHdLCSdeUuyzchNP7upkWm8qUx": {
+      "variation": {
+        "id": "ga4gh:VA.BMjwj9EHdLCSdeUuyzchNP7upkWm8qUx",
+        "type": "Allele",
+        "digest": "BMjwj9EHdLCSdeUuyzchNP7upkWm8qUx",
+        "location": {
+          "id": "ga4gh:SL.oRUPqjDkfHZxsMNPrRA_g4Y5f3GwfPmj",
+          "type": "SequenceLocation",
+          "digest": "oRUPqjDkfHZxsMNPrRA_g4Y5f3GwfPmj",
+          "sequenceReference": {
+            "type": "SequenceReference",
+            "refgetAccession": "SQ.7B7SHsmchAR0dFcDCuSFjJAo7tX87krQ"
+          },
+          "start": 15528170,
+          "end": 15528171
+        },
+        "state": {
+          "type": "LiteralSequenceExpression",
+          "sequence": "T"
+        }
+      },
+      "comment": "NM_001005239.1(OR11H1):c.13A>T (p.Thr5Ser) -- VCV002217450, grch38. region is on chr14 in the grch38 to grch37 chain file"
     }
   },
   "copy_numbers": {

@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from agct import Assembly, Strand, get_converter
 from ga4gh.vrs import models
 
 from anyvar.anyvar import AnyVar
@@ -48,6 +49,43 @@ def allele_int_rle_grch37_variant(alleles: dict):
     }
 
 
+@pytest.fixture
+def reversed_region_substitution(alleles: dict):
+    return {
+        "grch37": models.Allele(
+            **alleles["ga4gh:VA.NM9bqoVpImTvOzvP8U1JyNCKlpqXf14O"]["variation"]
+        ),
+        "grch38": models.Allele(
+            **alleles["ga4gh:VA.4WJcqfv-kVtOfKWZS07parBZvJcqCkZC"]["variation"]
+        ),
+    }
+
+
+@pytest.fixture
+def reversed_region_rle_deletion(alleles: dict):
+    return {
+        "grch37": models.Allele(
+            **alleles["ga4gh:VA.PZnciDpPf8xyKWF7naQay8GTE77HpZ3L"]["variation"]
+        ),
+        "grch38": models.Allele(
+            **alleles["ga4gh:VA.tI-7R411OS5oU55c5fZ-S9OtBSmF1M_v"]["variation"]
+        ),
+    }
+
+
+@pytest.fixture
+def reversed_region_insertion(alleles: dict):
+    """Start and end are equal, so only the strand tells that the region is reversed"""
+    return {
+        "grch37": models.Allele(
+            **alleles["ga4gh:VA.IYeWnOyqvcu1bhWiWVtMd6p2Hzu9N5x4"]["variation"]
+        ),
+        "grch38": models.Allele(
+            **alleles["ga4gh:VA.uLBo1SrazXYO6c32C-UFCgiOEZsJHHLx"]["variation"]
+        ),
+    }
+
+
 # Failure Cases
 @pytest.fixture
 def grch36_variant(alleles: dict):
@@ -76,6 +114,16 @@ def unconvertible_grch38_variant(alleles: dict):
     return {
         "variant": models.Allele(
             **alleles["ga4gh:VA.5-m9wM6WTY5osPxLFg1_bITsOwSoMFui"]["variation"]
+        ),
+        "error": liftover.CoordinateConversionFailureError(),
+    }
+
+
+@pytest.fixture
+def other_chromosome_variant(alleles: dict):
+    return {
+        "variant": models.Allele(
+            **alleles["ga4gh:VA.BMjwj9EHdLCSdeUuyzchNP7upkWm8qUx"]["variation"]
         ),
         "error": liftover.CoordinateConversionFailureError(),
     }
@@ -116,6 +164,9 @@ SUCCESS_CASES = [
     "allele_int_rle_grch37_variant",
     "allele_int_negative_grch38_variant",
     "allele_int_unknown_grch38_variant",
+    "reversed_region_substitution",
+    "reversed_region_rle_deletion",
+    "reversed_region_insertion",
 ]
 
 # Cases where liftover should be unsuccessful
@@ -123,6 +174,7 @@ FAILURE_CASES = [
     "grch36_variant",
     "unconvertible_grch37_variant",
     "unconvertible_grch38_variant",
+    "other_chromosome_variant",
 ]
 
 # Cases where liftover should not be attempted
@@ -159,6 +211,75 @@ def test_liftover_failure(request, variant_fixture_name):
         match=expected_error.args[0] if expected_error.args else None,
     ):
         liftover.liftover_variant(variant_input)
+
+
+@pytest.mark.parametrize(
+    ("chromosome", "grch37", "grch38", "strand"),
+    [
+        ("chr7", [140453135, 140453136], [140753335, 140753336], Strand.POSITIVE),
+        ("chr1", [145416613, 145416614], [146018398, 146018399], Strand.NEGATIVE),
+        ("chr1", [145416613, None], [None, 146018399], Strand.NEGATIVE),
+    ],
+)
+@pytest.mark.ci_ok
+def test_convert_range(chromosome: str, grch37: list, grch38: list, strand: Strand):
+    """In a reversed region, the lower and the upper bound trade places"""
+    converter = get_converter(Assembly.HG19, Assembly.HG38)
+    result = liftover.convert_position(converter, chromosome, models.Range(grch37))
+    assert result == (models.Range(grch38), strand)
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        [13001386, 13001397],  # on different strands
+        [13001487, 13001497],  # the same, and descending
+        [148328576, 148328578],  # in different chains, and in the wrong order
+        [144341821, 144341823],  # the same in a reversed region
+    ],
+)
+@pytest.mark.ci_ok
+def test_convert_range_refused(position: list):
+    converter = get_converter(Assembly.HG19, Assembly.HG38)
+    with pytest.raises(liftover.CoordinateConversionFailureError):
+        liftover.convert_position(converter, "chr1", models.Range(position))
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        (13001386, 13001397),
+        (148328576, 148328578),
+        (144341821, 144341823),
+        (models.Range([144341811, 144341821]), models.Range([144341823, 144341833])),
+    ],
+)
+@pytest.mark.ci_ok
+def test_liftover_refused(reversed_region_substitution: dict, start, end):
+    """Start and end would be on different strands, or in the wrong order"""
+    variant = reversed_region_substitution["grch37"].model_copy(deep=True)
+    variant.location.start = start
+    variant.location.end = end
+    with pytest.raises(liftover.CoordinateConversionFailureError):
+        liftover.liftover_variant(variant)
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (
+            models.LiteralSequenceExpression(sequence="ACGTRYKMBDHVSWN"),
+            models.LiteralSequenceExpression(sequence="NWSBDHVKMRYACGT"),
+        ),
+        (models.LengthExpression(length=3), models.LengthExpression(length=3)),
+    ],
+)
+@pytest.mark.ci_ok
+def test_liftover_reversed_state(reversed_region_substitution: dict, state, expected):
+    """Ambiguity codes have complements, too, and not every state has a sequence"""
+    variant = reversed_region_substitution["grch37"].model_copy(deep=True)
+    variant.state = state
+    assert liftover.liftover_variant(variant).state == expected
 
 
 ######################################################################################################
