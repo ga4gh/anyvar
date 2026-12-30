@@ -91,6 +91,8 @@ AnyVar employs the `agct <https://github.com/GenomicMedLab/agct/>`_ library to l
    >>> (lifted_variant.location.start, lifted_variant.location.end)
    (89653833, 89653834)
 
+Some regions have opposite orientations in the two assemblies. VRS always describes an allele on the forward strand of its sequence, so in such a region the lifted-over allele has the reverse complement of the original sequence. For example, ``NC_000001.10:g.145416614G>T`` on GRCh37 is ``NC_000001.11:g.146018399C>A`` on GRCh38.
+
 Object Mappings
 ===============
 
