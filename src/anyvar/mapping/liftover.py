@@ -209,6 +209,47 @@ def liftover_variant(input_variant: SupportedVrsVariation) -> SupportedVrsVariat
     return converted_variant
 
 
+def liftover_with_mappings(
+    variation: SupportedVrsVariation, dataproxy: _DataProxy
+) -> tuple[SupportedVrsVariation, list[VariationMapping]]:
+    """Lift over a variant between GRCh37 <-> GRCh38, without storing anything.
+
+    Fails if liftover fails in either direction, is ambiguous in either direction, or
+    doesn't round trip to the original variant.
+
+    :param variation: variation to lift over
+    :param dataproxy: SeqRepo DataProxy instance, for normalizing lifted-over alleles
+    :return: the normalized lifted-over variant, and ``LIFTOVER_TO`` mappings in both
+        directions between it and ``variation``
+    :raise LiftoverError: if liftover fails, including ``RoundtripError`` if it doesn't
+        round trip
+    """
+    input_vrs_id: str = variation.id  # type: ignore
+    lifted_over_variant = liftover_variant(variation)
+    reverse_liftover_variant = liftover_variant(lifted_over_variant)
+
+    if reverse_liftover_variant.id != variation.id:
+        raise RoundtripError
+
+    normalized_lifted_over_variant = normalize(
+        lifted_over_variant, data_proxy=dataproxy
+    )
+    normalized_lifted_over_variant_id: str = normalized_lifted_over_variant.id  # type: ignore
+    mappings = [
+        VariationMapping(
+            source_id=input_vrs_id,
+            dest_id=normalized_lifted_over_variant_id,
+            mapping_type=VariationMappingType.LIFTOVER_TO,
+        ),
+        VariationMapping(
+            source_id=normalized_lifted_over_variant_id,
+            dest_id=input_vrs_id,
+            mapping_type=VariationMappingType.LIFTOVER_TO,
+        ),
+    ]
+    return normalized_lifted_over_variant, mappings
+
+
 def liftover_and_register_variant(
     variation: SupportedVrsVariation, storage: Storage, dataproxy: _DataProxy
 ) -> SupportedVrsVariation:
@@ -222,8 +263,8 @@ def liftover_and_register_variant(
     This function is intended to be quite directly 'user-facing', i.e. it catches and
     suppresses major error cases and communicates results as they are to be transmitted
     in the REST API routes. Library users hoping for more direct control will want to
-    employ ``get_liftover_variant`` to perform liftover and make their own decisions
-    about when to register objects and mappings.
+    employ ``liftover_with_mappings`` or ``liftover_variant`` and make their own
+    decisions about when to register objects and mappings.
 
     :param variation: variation to attempt liftover upon
     :param storage: Storage instance
@@ -231,30 +272,8 @@ def liftover_and_register_variant(
     :return: lifted-over variant
     :raise RoundtripError: if liftover fails to roundtrip back to original variant
     """
-    input_vrs_id: str = variation.id  # type: ignore
-    lifted_over_variant = liftover_variant(variation)
-    reverse_liftover_variant = liftover_variant(lifted_over_variant)
-
-    if reverse_liftover_variant.id != variation.id:
-        raise RoundtripError
-
-    normalized_lifted_over_variant = normalize(
-        lifted_over_variant, data_proxy=dataproxy
-    )
-    normalized_lifted_over_variant_id: str = normalized_lifted_over_variant.id  # type: ignore
-    storage.add_objects([normalized_lifted_over_variant])
-    storage.add_mapping(
-        VariationMapping(
-            source_id=input_vrs_id,
-            dest_id=normalized_lifted_over_variant_id,
-            mapping_type=VariationMappingType.LIFTOVER_TO,
-        )
-    )
-    storage.add_mapping(
-        VariationMapping(
-            source_id=normalized_lifted_over_variant_id,
-            dest_id=input_vrs_id,
-            mapping_type=VariationMappingType.LIFTOVER_TO,
-        )
-    )
-    return normalized_lifted_over_variant
+    lifted_over_variant, mappings = liftover_with_mappings(variation, dataproxy)
+    storage.add_objects([lifted_over_variant])
+    for mapping in mappings:
+        storage.add_mapping(mapping)
+    return lifted_over_variant
