@@ -62,7 +62,7 @@ class NoObjectStore(Storage):
         """(No-op) Return an iterable of mappings from the source ID"""
         return []
 
-    def add_extension(self, extension: metadata.Extension) -> None:
+    def add_extension(self, extension: metadata.Extension) -> int | None:
         """(No-op) Adds an extension to the database."""
 
     def get_extensions(

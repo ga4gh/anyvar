@@ -29,6 +29,7 @@ def test_extension_crud(
     response.raise_for_status()
     assert response.json()["extension_name"] == braf_extension_payload["name"]
     assert response.json()["extension_value"] == braf_extension_payload["value"]
+    assert isinstance(response.json()["extension_id"], int)
 
     # get an extension
     response = restapi_client.get(

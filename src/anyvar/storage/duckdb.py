@@ -24,11 +24,12 @@ should be minimal specific maintenance required here.
 """
 
 import json
+from typing import Any
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, Result, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.pool import StaticPool
 
 from anyvar.storage import orm
@@ -79,14 +80,20 @@ class DuckDbObjectStore(SqlAlchemyStorage):
             session.execute(delete(orm.Extension))
 
     def _insert_ignore_conflict(
-        self, session: Session, orm_model: type[orm.Base], values: list[dict]
-    ) -> None:
+        self,
+        session: Session,
+        orm_model: type[orm.Base],
+        values: list[dict],
+        returning: ColumnElement[Any] | InstrumentedAttribute[Any] | None = None,
+    ) -> Result:
         """Perform an insert of the given values, ignoring ID conflicts
 
         Should be implemented using specific engines/dialects of subclasses
         """
         stmt = insert(orm_model).on_conflict_do_nothing()
-        session.execute(stmt, values)
+        if returning is not None:
+            stmt = stmt.returning(returning)
+        return session.execute(stmt, values)
 
     def _extension_delete_predicates(
         self,
