@@ -386,25 +386,30 @@ def run_extensions_crud(
         name="classification",
         value="pathogenic",
     )
-    storage.add_extension(ann1)
+    ann1_id = storage.add_extension(ann1)
+    assert isinstance(ann1_id, int)
     ann2 = metadata.Extension(
         object_id=focus_alleles[1].id,
         name="sample_count",
         value=5,
     )
-    storage.add_extension(ann2)
+    ann2_id = storage.add_extension(ann2)
+    assert isinstance(ann2_id, int)
     ann3 = metadata.Extension(
         object_id=focus_alleles[2].id,
         name="classification",
         value="likely_benign",
     )
-    storage.add_extension(ann3)
+    ann3_id = storage.add_extension(ann3)
+    assert isinstance(ann3_id, int)
     ann4 = metadata.Extension(
         object_id=focus_alleles[2].id,
         name="reference",
         value={"type": "article", "value": "pmid:123456"},
     )
-    storage.add_extension(ann4)
+    ann4_id = storage.add_extension(ann4)
+    assert isinstance(ann4_id, int)
+    assert len({ann1_id, ann2_id, ann3_id, ann4_id}) == 4
 
     # get extensions back
     result = storage.get_extensions(focus_alleles[0].id, "classification")
@@ -418,7 +423,9 @@ def run_extensions_crud(
     assert result == [ann3, ann4]
 
     # adding the same extension multiple times creates redundant rows
-    storage.add_extension(ann4)
+    ann4_duplicate_id = storage.add_extension(ann4)
+    assert isinstance(ann4_duplicate_id, int)
+    assert ann4_duplicate_id != ann4_id
     result = storage.get_extensions(focus_alleles[2].id, "reference")
     assert result == [ann4, ann4]
 

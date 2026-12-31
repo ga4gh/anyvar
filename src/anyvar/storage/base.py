@@ -160,12 +160,13 @@ class Storage(ABC):
         """
 
     @abstractmethod
-    def add_extension(self, extension: metadata.Extension) -> None:
+    def add_extension(self, extension: metadata.Extension) -> int | None:
         """Adds an extension to the database.
 
         Adding the same extension repeatedly creates redundant records.
 
         :param extension: The extension to add
+        :return: ID of the newly added extension, or ``None`` if it was not inserted
         :raise MissingVariationReferenceError: if no object corresponding to the extension's object ID is present in DB
         """
 

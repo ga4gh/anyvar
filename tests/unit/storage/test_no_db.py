@@ -6,6 +6,7 @@ import logging
 import pytest
 
 from anyvar.anyvar import create_storage
+from anyvar.core import metadata
 from anyvar.storage.no_db import NoObjectStore
 
 logger = logging.getLogger(__name__)
@@ -34,5 +35,11 @@ def test_storage_factory():
 def test_adding_stuff():
     null_storage = NoObjectStore()
     null_storage.add_objects([MockVRSObject("01"), MockVRSObject("02")])
+    assert (
+        null_storage.add_extension(
+            metadata.Extension(object_id="01", name="foo", value="bar")
+        )
+        is None
+    )
     null_storage.wait_for_writes()
     null_storage.close()

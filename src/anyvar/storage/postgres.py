@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 from alembic import command
 from alembic.config import Config
@@ -11,12 +12,13 @@ from sqlalchemy import (
     Engine,
     Index,
     Inspector,
+    Result,
     delete,
     func,
     inspect,
 )
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from anyvar.storage import orm
 from anyvar.storage.alembic_config import configure_alembic
@@ -82,14 +84,20 @@ class PostgresObjectStore(SqlAlchemyStorage):
         """
 
     def _insert_ignore_conflict(
-        self, session: Session, orm_model: type[orm.Base], values: list[dict]
-    ) -> None:
+        self,
+        session: Session,
+        orm_model: type[orm.Base],
+        values: list[dict],
+        returning: ColumnElement[Any] | InstrumentedAttribute[Any] | None = None,
+    ) -> Result:
         """Perform an insert of the given values, ignoring ID conflicts
 
         Should be implemented using specific engines/dialects of subclasses
         """
         stmt = insert(orm_model).on_conflict_do_nothing()
-        session.execute(stmt, values)
+        if returning is not None:
+            stmt = stmt.returning(returning)
+        return session.execute(stmt, values)
 
     def _overlaps_interval_predicate(
         self,

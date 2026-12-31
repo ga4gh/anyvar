@@ -10,11 +10,13 @@ import logging
 from abc import abstractmethod
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import Any
 
 from ga4gh.vrs import models as vrs_models
 from sqlalchemy import (
     ColumnElement,
     Pool,
+    Result,
     and_,
     create_engine,
     delete,
@@ -24,7 +26,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import joinedload, sessionmaker
+from sqlalchemy.orm import InstrumentedAttribute, joinedload, sessionmaker
 from sqlalchemy.orm.session import Session
 
 from anyvar.core import metadata
@@ -89,15 +91,21 @@ class SqlAlchemyStorage(Storage):
 
     @abstractmethod
     def _insert_ignore_conflict(
-        self, session: Session, orm_model: type[orm.Base], values: list[dict]
-    ) -> None:
+        self,
+        session: Session,
+        orm_model: type[orm.Base],
+        values: list[dict],
+        returning: ColumnElement[Any] | InstrumentedAttribute[Any] | None = None,
+    ) -> Result:
         """Perform an insert of the given values sets, ignoring ID conflicts
 
         Should be implemented using specific engines/dialects of subclasses
 
-        :param session:
-        :param orm_model:
-        :param values:
+        :param session: database session
+        :param orm_model: ORM model class to insert into
+        :param values: row dictionaries to insert
+        :param returning: optional column to return from inserted rows
+        :return: result of the insert statement
         """
 
     def add_objects(self, objects: Iterable[anyvar_objects.SupportedVrsObject]) -> None:
@@ -312,7 +320,7 @@ class SqlAlchemyStorage(Storage):
             mappings = session.scalars(stmt).all()
             return [mapper_registry.from_db_entity(mapping) for mapping in mappings]
 
-    def add_extension(self, extension: metadata.Extension) -> None:
+    def add_extension(self, extension: metadata.Extension) -> int | None:
         """Add an extension to the database.
 
         Adding the same extension repeatedly creates redundant records.
@@ -321,12 +329,19 @@ class SqlAlchemyStorage(Storage):
         * Implement insert constraint/MissingVariationReferenceError in #286
 
         :param extension: The extension to add
+        :return: ID of the newly added extension, or ``None`` if it was not inserted
         :raise MissingVariationReferenceError: if no object corresponding to the extension's object ID is present in DB
 
         """
         db_entity: orm.Extension = mapper_registry.to_db_entity(extension)
         with self.session_factory() as session, session.begin():
-            self._insert_ignore_conflict(session, orm.Extension, [db_entity.to_dict()])
+            result = self._insert_ignore_conflict(
+                session,
+                orm.Extension,
+                [db_entity.to_dict()],
+                returning=orm.Extension.id,
+            )
+            return result.scalar_one_or_none()
 
     def get_extensions(
         self, object_id: str, extension_name: str | None = None
