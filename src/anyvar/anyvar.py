@@ -18,7 +18,7 @@ from anyvar.core.categorical_variants import (
 )
 from anyvar.mapping.protocols import VariantProjectorProtocol
 from anyvar.storage import DEFAULT_STORAGE_URI
-from anyvar.storage.base import Storage
+from anyvar.storage.base import IncompleteVrsObjectError, Storage
 from anyvar.storage.no_db import NoObjectStore
 from anyvar.translate.base import Translator
 from anyvar.translate.vrs_python import VrsPythonTranslator
@@ -194,9 +194,13 @@ class AnyVar:
         """
         try:
             self.object_store.add_objects(variation_objects)
-        except Exception as e:
+        except IncompleteVrsObjectError:
+            # Expected for objects without IDs: callers add the IDs and try again, so
+            # this isn't a failure worth an ERROR log
+            raise
+        except Exception:
             _logger.exception("Failed to add object: %s", variation_objects)
-            raise e  # noqa: TRY201
+            raise
 
     def get_object(
         self,
@@ -259,13 +263,7 @@ class AnyVar:
         :param extension: an Extension object
         :return: extension ID if successful, None otherwise
         """
-        extension_id: int | None = None
-        try:
-            extension_id = self.object_store.add_extension(extension)
-        except Exception as e:
-            _logger.exception("Failed to add object: %s", extension)
-            raise e  # noqa: TRY201
-        return extension_id
+        return self.object_store.add_extension(extension)
 
     def delete_object(self, object_id: str) -> None:
         """Delete an object and associated mappings/extensions by ID
@@ -298,11 +296,7 @@ class AnyVar:
         :return: A list of extensions
         :raise ObjectNotFoundError: if ``object_id`` can't be found in DB
         """
-        try:
-            extensions = self.object_store.get_extensions(object_id, extension_name)
-        except Exception as e:
-            _logger.exception("Failed to retrieve extensions for object: %s", object_id)
-            raise e  # noqa: TRY201
+        extensions = self.object_store.get_extensions(object_id, extension_name)
         if not extensions and not isinstance(self.object_store, NoObjectStore):
             try:
                 _ = self.get_object(object_id)
@@ -322,11 +316,7 @@ class AnyVar:
         :param extension_name: optionally, the name of extensions to delete
         :raise ObjectNotFoundError: if ``object_id`` can't be found in DB
         """
-        try:
-            rowcount = self.object_store.delete_extensions(object_id, extension_name)
-        except Exception as e:
-            _logger.exception("Failed to retrieve extensions for object: %s", object_id)
-            raise e  # noqa: TRY201
+        rowcount = self.object_store.delete_extensions(object_id, extension_name)
         if not rowcount:
             try:
                 _ = self.get_object(object_id)
@@ -358,11 +348,7 @@ class AnyVar:
 
         :param mapping: a Mapping object
         """
-        try:
-            return self.object_store.add_mapping(mapping)
-        except Exception:
-            _logger.exception("Failed to add mapping: %s", mapping)
-            raise
+        return self.object_store.add_mapping(mapping)
 
     def get_object_mappings(
         self,
@@ -379,19 +365,11 @@ class AnyVar:
         :return: iterable collection of mapping objects
         :raise ObjectNotFoundError: if ``source_object_id`` can't be found in DB
         """
-        try:
-            mappings = self.object_store.get_mappings(
-                object_id,
-                as_source,
-                mapping_type,
-            )
-        except Exception:
-            _logger.exception(
-                "Failed to retrieve mappings for source_object_id: %s and mapping_type: %s",
-                object_id,
-                mapping_type,
-            )
-            raise
+        mappings = self.object_store.get_mappings(
+            object_id,
+            as_source,
+            mapping_type,
+        )
         if not mappings:
             try:
                 _ = self.get_object(object_id)
